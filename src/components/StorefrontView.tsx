@@ -127,14 +127,14 @@ export function StorefrontView({
           {!heroError ? (
             <img
               src="/src/assets/images/hero_storefront_showcase_1794899247913.jpg"
-              alt="Vela Commerce curated home hardware showcase"
+              alt="noinashop curated home hardware showcase"
               referrerPolicy="no-referrer"
               onError={() => setHeroError(true)}
               className="w-full h-full object-cover"
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center p-8 text-slate-500 text-sm">
-              Vela Commerce Curated Collection
+              noinashop Curated Collection
             </div>
           )}
         </div>
@@ -316,7 +316,7 @@ export function StorefrontView({
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <h2 className="text-2xl font-semibold text-slate-900 tracking-tight">
-              {lang === 'th' ? 'หน้าร้านและโชว์รูม Vela Commerce' : 'Vela Commerce Flagship Showroom'}
+              {lang === 'th' ? 'หน้าร้านและโชว์รูม noinashop' : 'noinashop Flagship Showroom'}
             </h2>
             <p className="text-sm text-slate-600 mt-1">
               {lang === 'th'
@@ -338,7 +338,7 @@ export function StorefrontView({
             <div className="aspect-video bg-slate-100 overflow-hidden">
               <img
                 src="/src/assets/images/store_exterior_signage_1794905201716.jpg"
-                alt="Vela Commerce Flagship Storefront Exterior"
+                alt="noinashop Flagship Storefront Exterior"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />
@@ -355,7 +355,7 @@ export function StorefrontView({
             <div className="aspect-video bg-slate-100 overflow-hidden">
               <img
                 src="/src/assets/images/store_interior_showroom_1794905200811.jpg"
-                alt="Vela Commerce Showroom Interior and Fulfillment Desk"
+                alt="noinashop Showroom Interior and Fulfillment Desk"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />

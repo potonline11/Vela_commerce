@@ -2,7 +2,7 @@ export type Lang = 'th' | 'en';
 
 export const COPY = {
   th: {
-    brand: 'Vela Commerce',
+    brand: 'noinashop',
     navPhoneStorefront: 'หน้าร้านออนไลน์',
     navStorefront: 'สินค้าทั่วไป',
     navMarketAuction: 'ตลาด & ประมูล',
@@ -98,7 +98,7 @@ export const COPY = {
       'เข้าสู่ระบบด้วยอีเมล & รหัสผ่าน (พร้อมปุ่มรีเซ็ตรหัสผ่าน) หรือบัญชี Google เพื่อตรวจสอบยอดคอมมิชชั่น ลิงก์แนะนำ และคำสั่งซื้อของคุณอย่างปลอดภัย',
   },
   en: {
-    brand: 'Vela Commerce',
+    brand: 'noinashop',
     navPhoneStorefront: 'Phone Store',
     navStorefront: 'General Store',
     navMarketAuction: 'Market & Auctions',

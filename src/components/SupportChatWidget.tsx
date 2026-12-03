@@ -56,8 +56,8 @@ export function SupportChatWidget({
 
   const welcomeText =
     lang === 'th'
-      ? 'สวัสดีครับ ยินดีต้อนรับสู่ Vela Commerce ผู้ช่วยอัตโนมัติพร้อมดูแลคุณตลอด 24 ชม. สอบถามเรื่องสินค้า การชำระเงิน พัสดุ หรือระบบสมาชิกได้เลยครับ'
-      : 'Hello! Welcome to Vela Commerce 24/7 Support. Ask me about products, payments, order tracking, or member benefits.';
+      ? 'สวัสดีครับ ยินดีต้อนรับสู่ noinashop ผู้ช่วยอัตโนมัติพร้อมดูแลคุณตลอด 24 ชม. สอบถามเรื่องสินค้า ผ่อนมือถือ การชำระเงิน พัสดุ หรือระบบสมาชิกได้เลยครับ'
+      : 'Hello! Welcome to noinashop 24/7 Support. Ask me about products, installments, payments, order tracking, or member benefits.';
 
   const sendMessage = async (rawText: string) => {
     const trimmed = rawText.trim();
@@ -153,12 +153,14 @@ export function SupportChatWidget({
           {/* Chat Header */}
           <div className="px-4 py-3.5 bg-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0">
-                <Bot className="w-4 h-4 text-emerald-400" />
-              </div>
+              <img
+                src="/assets/aistudio/FB_IMG_1772330012220_393fbc48.png"
+                alt="noinashop"
+                className="w-8 h-8 rounded-full object-contain bg-white border border-slate-700 shrink-0"
+              />
               <div className="min-w-0">
                 <div className="text-sm font-semibold truncate">
-                  {lang === 'th' ? 'ผู้ช่วย Vela Commerce' : 'Vela Support Assistant'}
+                  {lang === 'th' ? 'ผู้ช่วย noinashop' : 'noinashop Support Assistant'}
                 </div>
                 <div className="flex items-center gap-1.5 text-[11px] text-slate-300">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />

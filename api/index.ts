@@ -344,7 +344,7 @@ export function createApiApp() {
       const amount = Number(req.body?.amount);
       const orderId = sanitizeShortText(req.body?.orderId, 128);
       const description =
-        sanitizeShortText(req.body?.description, 240) || `Vela Commerce Order ${orderId}`;
+        sanitizeShortText(req.body?.description, 240) || `noinashop Order ${orderId}`;
       const customerEmail = sanitizeShortText(req.body?.customerEmail, 160);
       const successUrl =
         typeof req.body?.successUrl === 'string' ? req.body.successUrl.trim() : '';
@@ -1087,7 +1087,7 @@ export function createApiApp() {
     const smtpPort = Number(process.env.SMTP_PORT || 465);
     const fromEmail =
       (process.env.EMAIL_FROM || '').trim() ||
-      (smtpUser ? `Vela Commerce <${smtpUser}>` : 'Vela Commerce <onboarding@resend.dev>');
+      (smtpUser ? `noinashop <${smtpUser}>` : 'noinashop <onboarding@resend.dev>');
 
     if (resendKey) {
       return { configured: true, provider: 'resend' as const, resendKey, fromEmail };
@@ -1200,9 +1200,9 @@ export function createApiApp() {
 
   app.post('/api/emails/order-confirmation', async (req: Request, res: Response) => {
     const toEmail = sanitizeShortText(req.body?.toEmail, 160);
-    const customerName = sanitizeShortText(req.body?.customerName, 100) || 'สมาชิก Vela Commerce';
+    const customerName = sanitizeShortText(req.body?.customerName, 100) || 'สมาชิก noinashop';
     const orderNumber = sanitizeShortText(req.body?.orderNumber, 48) || `ORD-${Date.now()}`;
-    const itemSummary = sanitizeShortText(req.body?.itemSummary, 240) || 'สินค้า Vela Commerce';
+    const itemSummary = sanitizeShortText(req.body?.itemSummary, 240) || 'สินค้า noinashop';
     const totalAmount = Number(req.body?.totalAmount) || 0;
     const intentId = sanitizeShortText(req.body?.intentId, 128) || '';
     const referralCode = sanitizeShortText(req.body?.referralCode, 32) || 'VELA-MEMBER';
@@ -1222,7 +1222,7 @@ export function createApiApp() {
     const loginUrl = `${cleanOrigin}/?auth=login`;
     const resetPasswordUrl = `${cleanOrigin}/?auth=reset`;
 
-    const subject = `[Vela Commerce] ยืนยันการชำระเงิน ${orderNumber} · ข้อมูลเข้าสู่ระบบสมาชิก & ลิงก์แนะนำ`;
+    const subject = `[noinashop] ยืนยันการชำระเงิน ${orderNumber} · ข้อมูลเข้าสู่ระบบสมาชิก & ลิงก์แนะนำ`;
 
     const passwordHtmlRow = temporaryPassword
       ? `<tr>
@@ -1237,7 +1237,7 @@ export function createApiApp() {
     const html = `
       <div style="font-family:'Helvetica Neue',Arial,sans-serif;max-width:600px;margin:0 auto;padding:24px;background:#f8fafc;color:#0f172a;">
         <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:28px;">
-          <h1 style="margin:0 0 8px 0;font-size:20px;color:#0f172a;">Vela Commerce · ยืนยันการชำระเงินสำเร็จ</h1>
+          <h1 style="margin:0 0 8px 0;font-size:20px;color:#0f172a;">noinashop · ยืนยันการชำระเงินสำเร็จ</h1>
           <p style="margin:0 0 20px 0;font-size:14px;color:#475569;">สวัสดีคุณ ${escapeHtmlText(customerName)}, ระบบได้รับยอดชำระสำหรับคำสั่งซื้อ <strong>${escapeHtmlText(orderNumber)}</strong> เรียบร้อยแล้ว</p>
 
           <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:16px;margin-bottom:20px;">
@@ -1273,7 +1273,7 @@ export function createApiApp() {
     `;
 
     const text = [
-      `Vela Commerce - ยืนยันการชำระเงิน ${orderNumber}`,
+      `noinashop - ยืนยันการชำระเงิน ${orderNumber}`,
       `รายการ: ${itemSummary}`,
       `ยอดชำระ: ฿${totalAmount.toLocaleString('th-TH')}`,
       `Username: ${toEmail}`,
@@ -1320,9 +1320,9 @@ export function createApiApp() {
     }
     const delivery = await dispatchTransactionalEmail({
       toEmail,
-      subject: '[Vela Commerce] ทดสอบระบบส่งอีเมลอัตโนมัติสำเร็จ',
-      html: `<p>ระบบส่งอีเมลยืนยันคำสั่งซื้อและข้อมูลสมาชิกของ <strong>Vela Commerce</strong> พร้อมใช้งานแล้ว</p>`,
-      text: 'ระบบส่งอีเมลยืนยันคำสั่งซื้อและข้อมูลสมาชิกของ Vela Commerce พร้อมใช้งานแล้ว',
+      subject: '[noinashop] ทดสอบระบบส่งอีเมลอัตโนมัติสำเร็จ',
+      html: `<p>ระบบส่งอีเมลยืนยันคำสั่งซื้อและข้อมูลสมาชิกของ <strong>noinashop</strong> พร้อมใช้งานแล้ว</p>`,
+      text: 'ระบบส่งอีเมลยืนยันคำสั่งซื้อและข้อมูลสมาชิกของ noinashop พร้อมใช้งานแล้ว',
     });
     res.status(delivery.sent ? 200 : 200).json(delivery);
   });
@@ -1407,14 +1407,14 @@ export function createApiApp() {
       .filter(Boolean);
 
     const systemInstruction = [
-      'คุณคือผู้ช่วยบริการลูกค้าตลอด 24 ชั่วโมงของร้าน Vela Commerce ("Vela Support Assistant")',
+      'คุณคือผู้ช่วยบริการลูกค้าตลอด 24 ชั่วโมงของร้าน noinashop ("noinashop Support Assistant")',
       'ตอบคำถามอย่างสุภาพ ชัดเจน กระชับ และตรงประเด็น หากลูกค้าถามเป็นภาษาไทยให้ตอบเป็นภาษาไทย หากถามเป็นภาษาอังกฤษให้ตอบเป็นภาษาอังกฤษ',
       `ภาษาหลักของหน้าเว็บตอนนี้: ${lang === 'th' ? 'ไทย' : 'English'}`,
       isSignedIn && memberName
         ? `สถานะลูกค้า: เข้าสู่ระบบสมาชิกแล้ว (ชื่อ: ${memberName})`
         : 'สถานะลูกค้า: ผู้เยี่ยมชม / ยังไม่ได้เข้าสู่ระบบ',
       '',
-      'ข้อมูลสำคัญของระบบ Vela Commerce:',
+      'ข้อมูลสำคัญของระบบ noinashop:',
       '1. การสั่งซื้อและสินค้า: เลือกสินค้าที่หน้าร้าน ("หน้าร้านค้า") กดเพิ่มลงตะกร้า กรอกที่อยู่จัดส่ง และกดชำระเงินได้ทันที',
       '2. ช่องทางชำระเงิน: รองรับ Thai PromptPay QR, บัตรเครดิต/เดบิต ผ่าน VelaPayment Gateway และกระเป๋าเงินคอมมิชชั่นสมาชิก (Commission Wallet)',
       '3. บัญชีสมาชิกอัตโนมัติ & อีเมลยืนยัน: หลังชำระเงินสำเร็จ ระบบจะส่งอีเมลยืนยันคำสั่งซื้อ พร้อม Username (อีเมล), รหัสผ่านเริ่มต้น (สำหรับลูกค้าใหม่), ลิงก์แนะนำส่วนตัว และลิงก์รีเซ็ตรหัสผ่านให้โดยอัตโนมัติ',

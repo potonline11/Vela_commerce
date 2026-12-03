@@ -10,40 +10,31 @@ interface LogoModalProps {
   products?: ProductItem[];
 }
 
-const LIGHT_LOGO_SRC = '/src/assets/images/vela_logo_light_1794903358298.jpg';
-const DARK_LOGO_SRC = '/src/assets/images/vela_logo_dark_1794903358546.jpg';
+const STORE_LOGO_SRC = '/assets/aistudio/FB_IMG_1772330012220_393fbc48.png';
 
 const STORE_PHOTOS = [
   {
     key: 'store-exterior',
-    titleTh: 'รูปถ่ายหน้าร้าน Vela Commerce (ภายนอก)',
-    titleEn: 'Vela Commerce Flagship Exterior',
+    titleTh: 'รูปถ่ายหน้าร้าน noinashop (ภายนอก)',
+    titleEn: 'noinashop Flagship Exterior',
     src: '/src/assets/images/store_exterior_signage_1794905201716.jpg',
-    filename: 'vela-commerce-store-exterior.png',
+    filename: 'noinashop-store-exterior.png',
   },
   {
     key: 'store-interior',
     titleTh: 'รูปถ่ายโชว์รูมและจุดแพ็กสินค้า (ภายใน)',
-    titleEn: 'Vela Commerce Showroom & Studio',
+    titleEn: 'noinashop Showroom & Studio',
     src: '/src/assets/images/store_interior_showroom_1794905200811.jpg',
-    filename: 'vela-commerce-store-interior.png',
+    filename: 'noinashop-store-interior.png',
   },
   {
     key: 'store-display',
     titleTh: 'มุมจัดแสดงสินค้าภายในร้าน',
     titleEn: 'In-Store Product Display Table',
     src: '/src/assets/images/hero_storefront_showcase_1794899247913.jpg',
-    filename: 'vela-commerce-store-display.png',
+    filename: 'noinashop-store-display.png',
   },
 ];
-
-const VELA_VECTOR_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect width="512" height="512" rx="48" fill="#FFFFFF"/>
-  <path d="M256 64 L160 232 L256 232 Z" fill="none" stroke="#047857" stroke-width="18" stroke-linejoin="round"/>
-  <path d="M256 64 L352 232 L256 232" fill="none" stroke="#047857" stroke-width="18" stroke-linejoin="round"/>
-  <path d="M148 256 L256 424 L364 256" fill="none" stroke="#0F172A" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M196 256 L256 352 L316 256" fill="none" stroke="#047857" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>`;
 
 export async function downloadRasterAsPng(src: string, filename: string): Promise<void> {
   const response = await fetch(src, { credentials: 'same-origin' });
@@ -92,17 +83,7 @@ export async function downloadRasterAsPng(src: string, filename: string): Promis
   }
 }
 
-function downloadSvgVector(filename: string): void {
-  const blob = new Blob([VELA_VECTOR_SVG], { type: 'image/svg+xml;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 3000);
-}
+
 
 export function LogoModal({ open, onClose, lang, products = [] }: LogoModalProps) {
   const [tab, setTab] = useState<'logos' | 'store' | 'products'>('store');
@@ -130,8 +111,8 @@ export function LogoModal({ open, onClose, lang, products = [] }: LogoModalProps
           <div>
             <h2 className="text-base font-semibold text-slate-900">
               {lang === 'th'
-                ? 'คลังภาพร้านค้า โลโก้ และสินค้า (Vela Commerce)'
-                : 'Vela Commerce Store & Brand Media Kit'}
+                ? 'คลังภาพร้านค้า โลโก้ และสินค้า (noinashop)'
+                : 'noinashop Store & Brand Media Kit'}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               {lang === 'th'
@@ -184,7 +165,7 @@ export function LogoModal({ open, onClose, lang, products = [] }: LogoModalProps
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              {lang === 'th' ? 'โลโก้ร้าน (2 + SVG)' : 'Store Logos (2 + SVG)'}
+              {lang === 'th' ? 'โลโก้ร้าน (noinashop)' : 'Store Logo (noinashop)'}
             </button>
           </div>
         </div>
@@ -267,76 +248,31 @@ export function LogoModal({ open, onClose, lang, products = [] }: LogoModalProps
 
           {tab === 'logos' && (
             <div className="space-y-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <div className="border border-slate-200 rounded-xl p-4 space-y-3 bg-white">
-                  <div className="aspect-square rounded-lg overflow-hidden border border-slate-100 bg-white">
-                    <img
-                      src={LIGHT_LOGO_SRC}
-                      alt="Vela Commerce Light Logo"
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-contain"
-                    />
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-slate-700">
-                      {lang === 'th' ? 'โลโก้พื้นขาว' : 'Light Edition'}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={busyKey === 'light'}
-                      onClick={() =>
-                        handleDownload('light', LIGHT_LOGO_SRC, 'vela-commerce-logo-light.png')
-                      }
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 disabled:opacity-50"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>{busyKey === 'light' ? '...' : 'PNG'}</span>
-                    </button>
-                  </div>
+              <div className="max-w-sm mx-auto border border-slate-200 rounded-xl p-5 space-y-4 bg-white">
+                <div className="aspect-square rounded-full overflow-hidden border border-slate-100 bg-white p-2">
+                  <img
+                    src={STORE_LOGO_SRC}
+                    alt="noinashop Official Logo"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-contain"
+                  />
                 </div>
-
-                <div className="border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-900">
-                  <div className="aspect-square rounded-lg overflow-hidden border border-slate-800 bg-slate-900">
-                    <img
-                      src={DARK_LOGO_SRC}
-                      alt="Vela Commerce Dark Logo"
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-contain"
-                    />
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-slate-200">
-                      {lang === 'th' ? 'โลโก้พื้นเข้ม' : 'Dark Edition'}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={busyKey === 'dark'}
-                      onClick={() =>
-                        handleDownload('dark', DARK_LOGO_SRC, 'vela-commerce-logo-dark.png')
-                      }
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-900 bg-white rounded-lg hover:bg-slate-100 disabled:opacity-50"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>{busyKey === 'dark' ? '...' : 'PNG'}</span>
-                    </button>
-                  </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-slate-700">
+                    {lang === 'th' ? 'โลโก้ร้าน noinashop (ทางการ)' : 'noinashop Official Logo'}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={busyKey === 'logo'}
+                    onClick={() =>
+                      handleDownload('logo', STORE_LOGO_SRC, 'noinashop-logo.png')
+                    }
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 disabled:opacity-50"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>{busyKey === 'logo' ? '...' : 'PNG'}</span>
+                  </button>
                 </div>
-              </div>
-
-              <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <span className="text-xs text-slate-500">
-                  {lang === 'th'
-                    ? 'สามารถดาวน์โหลดโลโก้แบบ SVG เวกเตอร์เพื่อขยายขนาดไม่จำกัด'
-                    : 'Download scalable SVG vector mark for print or storefront signage.'}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => downloadSvgVector('vela-commerce-mark.svg')}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200 whitespace-nowrap shrink-0"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>{lang === 'th' ? 'ดาวน์โหลด SVG เวกเตอร์' : 'Download SVG Vector'}</span>
-                </button>
               </div>
             </div>
           )}

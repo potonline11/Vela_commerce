@@ -321,7 +321,7 @@ function AppShell() {
           ? `${lang === 'th' ? pending.cart[0].product.titleTh : pending.cart[0].product.title}${
               pending.cart.length > 1 ? ` (+${pending.cart.length - 1})` : ''
             }`
-          : `Vela Commerce Order ${pending.orderNumber}`;
+          : `noinashop Order ${pending.orderNumber}`;
 
         if (
           (pending.checkoutType === 'marketplace' || pending.checkoutType === 'auction') &&
@@ -508,10 +508,10 @@ function AppShell() {
             className="inline-flex items-center gap-2.5 text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
           >
             <img
-              src="/src/assets/images/vela_logo_light_1794903358298.jpg"
-              alt="Vela Commerce Logo"
+              src="/assets/aistudio/FB_IMG_1772330012220_393fbc48.png"
+              alt="noinashop Logo"
               referrerPolicy="no-referrer"
-              className="w-8 h-8 rounded-lg object-cover border border-slate-200 shrink-0"
+              className="w-10 h-10 rounded-full object-contain bg-white border border-slate-200 shrink-0"
             />
             <span>{t.brand}</span>
           </button>
@@ -799,12 +799,12 @@ function AppShell() {
         <div className="max-w-[1280px] mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <div className="flex items-center gap-3">
             <img
-              src="/src/assets/images/vela_logo_light_1794903358298.jpg"
-              alt="Vela Commerce Logo"
+              src="/assets/aistudio/FB_IMG_1772330012220_393fbc48.png"
+              alt="noinashop Logo"
               referrerPolicy="no-referrer"
-              className="w-8 h-8 rounded-md object-cover border border-slate-200 shrink-0"
+              className="w-9 h-9 rounded-full object-contain bg-white border border-slate-200 shrink-0"
             />
-            <span>Vela Commerce · VelaPayment Gateway, Member Marketplace & Auctions (5% Fee) & CJ Dropshipping</span>
+            <span>noinashop · หน้าร้านออนไลน์ ผ่อนมือถือ ตลาดสมาชิก และจัดส่งครบวงจร</span>
           </div>
           <div className="flex items-center gap-4">
             <button

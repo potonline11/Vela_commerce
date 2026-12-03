@@ -1787,8 +1787,13 @@ export function PhoneInstallmentAdminView({
 
             <div className="p-6 space-y-4">
               <div className="rounded-xl border-2 border-dashed border-blue-200 bg-blue-50/30 p-5 space-y-2.5 text-sm tabular-nums">
-                <div className="text-center pb-3 border-b border-dashed border-blue-200">
-                  <div className="font-extrabold text-blue-800 text-base">Vela Mobile Installment</div>
+                <div className="text-center pb-3 border-b border-dashed border-blue-200 flex flex-col items-center gap-1.5">
+                  <img
+                    src="/assets/aistudio/FB_IMG_1772330012220_393fbc48.png"
+                    alt="noinashop Logo"
+                    className="w-12 h-12 rounded-full object-contain bg-white border border-blue-100"
+                  />
+                  <div className="font-extrabold text-blue-800 text-base">noinashop</div>
                   <div className="text-xs font-mono text-slate-500">
                     ใบเสร็จเลขที่ {receiptModal.payment.receiptNumber}
                   </div>

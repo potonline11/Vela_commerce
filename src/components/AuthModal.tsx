@@ -134,8 +134,8 @@ export function AuthModal({
             <h2 className="text-base font-semibold text-slate-900">
               {mode === 'login'
                 ? lang === 'th'
-                  ? 'เข้าสู่ระบบสมาชิก Vela Commerce'
-                  : 'Member Sign In'
+                  ? 'เข้าสู่ระบบสมาชิก noinashop'
+                  : 'noinashop Member Sign In'
                 : mode === 'register'
                 ? lang === 'th'
                   ? 'สมัครสมาชิกใหม่'
