@@ -338,6 +338,136 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
+    function isValidPhoneInventory(data) {
+      return data.keys().hasAll([
+          'model', 'brand', 'storage', 'color', 'condition', 'fullPrice',
+          'startingDownPayment', 'defaultInterestRate', 'installmentPlans',
+          'imageUrl', 'description', 'stock', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'model', 'brand', 'storage', 'color', 'condition', 'fullPrice',
+          'startingDownPayment', 'defaultInterestRate', 'installmentPlans',
+          'imageUrl', 'description', 'stock', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        data.model is string && data.model.size() >= 1 && data.model.size() <= 140 &&
+        data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 60 &&
+        data.storage is string && data.storage.size() >= 1 && data.storage.size() <= 40 &&
+        data.color is string && data.color.size() >= 1 && data.color.size() <= 60 &&
+        data.condition in ['new', 'like_new', 'secondhand'] &&
+        data.fullPrice is number && data.fullPrice > 0 &&
+        data.startingDownPayment is number && data.startingDownPayment >= 0 && data.startingDownPayment <= data.fullPrice &&
+        data.defaultInterestRate is number && data.defaultInterestRate >= 0 && data.defaultInterestRate <= 100 &&
+        data.installmentPlans is list && data.installmentPlans.size() <= 8 &&
+        (data.installmentPlans.size() == 0 || (data.installmentPlans[0] is string && data.installmentPlans[0].size() <= 40)) &&
+        data.imageUrl is string && data.imageUrl.size() <= 450000 &&
+        data.description is string && data.description.size() <= 1200 &&
+        data.stock is int && data.stock >= 0 &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidInstallmentBooking(data) {
+      return data.keys().hasAll([
+          'requesterUid', 'phoneId', 'phoneModel', 'storage', 'color',
+          'fullPrice', 'desiredDownPayment', 'desiredMonths', 'estimatedMonthly',
+          'customerName', 'customerPhone', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'requesterUid', 'phoneId', 'phoneModel', 'storage', 'color',
+          'fullPrice', 'desiredDownPayment', 'desiredMonths', 'estimatedMonthly',
+          'customerName', 'customerPhone', 'referralCode', 'note', 'contractId',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.requesterUid) &&
+        isValidId(data.phoneId) &&
+        data.phoneModel is string && data.phoneModel.size() >= 1 && data.phoneModel.size() <= 140 &&
+        data.storage is string && data.storage.size() <= 40 &&
+        data.color is string && data.color.size() <= 60 &&
+        data.fullPrice is number && data.fullPrice > 0 &&
+        data.desiredDownPayment is number && data.desiredDownPayment >= 0 && data.desiredDownPayment <= data.fullPrice &&
+        data.desiredMonths is int && data.desiredMonths >= 1 && data.desiredMonths <= 60 &&
+        data.estimatedMonthly is number && data.estimatedMonthly > 0 &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+        data.customerPhone is string && data.customerPhone.size() >= 6 && data.customerPhone.size() <= 32 &&
+        (!('referralCode' in data) || (data.referralCode is string && data.referralCode.size() <= 24)) &&
+        (!('note' in data) || (data.note is string && data.note.size() <= 500)) &&
+        (!('contractId' in data) || (data.contractId is string && data.contractId.size() <= 128)) &&
+        data.status in ['pending', 'approved', 'rejected', 'converted'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidInstallmentContract(data) {
+      return data.keys().hasAll([
+          'contractNumber', 'customerName', 'customerPhone', 'phoneModel', 'imei',
+          'phonePrice', 'downPayment', 'financedAmount', 'interestRatePercent',
+          'totalInterest', 'totalPayable', 'totalInstallments', 'monthlyPayment',
+          'paidInstallments', 'paidAmount', 'remainingBalance', 'startDate',
+          'nextDueDate', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'contractNumber', 'phoneId', 'bookingId', 'memberUid', 'referralCode',
+          'customerName', 'customerPhone', 'phoneModel', 'storage', 'color', 'imei',
+          'phonePrice', 'downPayment', 'financedAmount', 'interestRatePercent',
+          'totalInterest', 'totalPayable', 'totalInstallments', 'monthlyPayment',
+          'paidInstallments', 'paidAmount', 'remainingBalance', 'startDate',
+          'nextDueDate', 'lastPaymentId', 'status', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.contractNumber is string && data.contractNumber.size() >= 4 && data.contractNumber.size() <= 40 &&
+        data.contractNumber.matches('^[A-Z0-9_\\-]+$') &&
+        (!('phoneId' in data) || (data.phoneId is string && data.phoneId.size() <= 128)) &&
+        (!('bookingId' in data) || (data.bookingId is string && data.bookingId.size() <= 128)) &&
+        (!('memberUid' in data) || (data.memberUid is string && data.memberUid.size() <= 128)) &&
+        (!('referralCode' in data) || (data.referralCode is string && data.referralCode.size() <= 24)) &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+        data.customerPhone is string && data.customerPhone.size() >= 6 && data.customerPhone.size() <= 32 &&
+        data.phoneModel is string && data.phoneModel.size() >= 1 && data.phoneModel.size() <= 140 &&
+        (!('storage' in data) || (data.storage is string && data.storage.size() <= 40)) &&
+        (!('color' in data) || (data.color is string && data.color.size() <= 60)) &&
+        data.imei is string && data.imei.size() >= 4 && data.imei.size() <= 32 &&
+        data.phonePrice is number && data.phonePrice > 0 &&
+        data.downPayment is number && data.downPayment >= 0 && data.downPayment <= data.phonePrice &&
+        data.financedAmount is number && data.financedAmount >= 0 &&
+        data.interestRatePercent is number && data.interestRatePercent >= 0 && data.interestRatePercent <= 100 &&
+        data.totalInterest is number && data.totalInterest >= 0 &&
+        data.totalPayable is number && data.totalPayable >= 0 &&
+        data.totalInstallments is int && data.totalInstallments >= 1 && data.totalInstallments <= 60 &&
+        data.monthlyPayment is number && data.monthlyPayment > 0 &&
+        data.paidInstallments is int && data.paidInstallments >= 0 && data.paidInstallments <= data.totalInstallments &&
+        data.paidAmount is number && data.paidAmount >= 0 &&
+        data.remainingBalance is number && data.remainingBalance >= 0 &&
+        data.startDate is string && data.startDate.size() == 10 && data.startDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.nextDueDate is string && data.nextDueDate.size() == 10 && data.nextDueDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        (!('lastPaymentId' in data) || (data.lastPaymentId is string && data.lastPaymentId.size() <= 128)) &&
+        data.status in ['active', 'completed', 'defaulted', 'cancelled'] &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidInstallmentPayment(data) {
+      return data.keys().hasAll([
+          'contractId', 'contractNumber', 'receiptNumber', 'installmentNumber',
+          'amountPaid', 'paymentMethod', 'remainingAfter', 'receivedByUid', 'paidAt'
+        ]) &&
+        data.keys().hasOnly([
+          'contractId', 'contractNumber', 'receiptNumber', 'installmentNumber',
+          'amountPaid', 'paymentMethod', 'remainingAfter', 'receivedByUid', 'note', 'paidAt'
+        ]) &&
+        isValidId(data.contractId) &&
+        data.contractNumber is string && data.contractNumber.size() >= 4 && data.contractNumber.size() <= 40 &&
+        data.receiptNumber is string && data.receiptNumber.size() >= 4 && data.receiptNumber.size() <= 40 &&
+        data.receiptNumber.matches('^[A-Z0-9_\\-]+$') &&
+        data.installmentNumber is int && data.installmentNumber >= 1 && data.installmentNumber <= 60 &&
+        data.amountPaid is number && data.amountPaid > 0 &&
+        data.paymentMethod in ['cash', 'promptpay', 'bank_transfer'] &&
+        data.remainingAfter is number && data.remainingAfter >= 0 &&
+        isValidId(data.receivedByUid) &&
+        (!('note' in data) || (data.note is string && data.note.size() <= 300)) &&
+        data.paidAt is timestamp;
+    }
+
     // --- Collection Rules ---
 
     match /admins/{adminId} {
@@ -739,6 +869,86 @@ service cloud.firestore {
         incoming().actorUid == request.auth.uid &&
         incoming().createdAt == request.time;
       allow update, delete: if false;
+    }
+
+    match /phoneInventory/{phoneId} {
+      allow get: if isValidId(phoneId) && (resource.data.active == true || isAdmin());
+      allow list: if resource.data.active == true || isAdmin();
+      allow create: if isAdmin() && isValidId(phoneId) &&
+        isValidPhoneInventory(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(phoneId) &&
+        isValidPhoneInventory(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(phoneId);
+    }
+
+    match /installmentBookings/{bookingId} {
+      allow get: if isSignedIn() && isValidId(bookingId) && (
+        resource.data.requesterUid == request.auth.uid || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.requesterUid == request.auth.uid || isAdmin()
+      );
+      allow create: if isVerified() && isValidId(bookingId) &&
+        isValidInstallmentBooking(incoming()) &&
+        incoming().requesterUid == request.auth.uid &&
+        incoming().status == 'pending' &&
+        !('contractId' in incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/phoneInventory/$(incoming().phoneId));
+      allow update: if isVerified() && isValidId(bookingId) &&
+        isValidInstallmentBooking(incoming()) &&
+        incoming().requesterUid == existing().requesterUid &&
+        incoming().phoneId == existing().phoneId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isOwner(existing().requesterUid) &&
+           existing().status == 'pending' &&
+           incoming().status == 'rejected' &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(bookingId);
+    }
+
+    match /installmentContracts/{contractId} {
+      allow get: if isSignedIn() && isValidId(contractId) && (
+        isAdmin() ||
+        ('memberUid' in resource.data && resource.data.memberUid == request.auth.uid)
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        ('memberUid' in resource.data && resource.data.memberUid == request.auth.uid)
+      );
+      allow create: if isAdmin() && isValidId(contractId) &&
+        isValidInstallmentContract(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(contractId) &&
+        isValidInstallmentContract(incoming()) &&
+        incoming().contractNumber == existing().contractNumber &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(contractId);
+
+      match /payments/{paymentId} {
+        allow get: if isSignedIn() && isValidId(contractId) && isValidId(paymentId) && (
+          isAdmin() ||
+          get(/databases/$(database)/documents/installmentContracts/$(contractId)).data.memberUid == request.auth.uid
+        );
+        allow list: if isSignedIn() && isAdmin();
+        allow create: if isAdmin() && isValidId(contractId) && isValidId(paymentId) &&
+          isValidInstallmentPayment(incoming()) &&
+          incoming().contractId == contractId &&
+          incoming().receivedByUid == request.auth.uid &&
+          incoming().paidAt == request.time &&
+          existsAfter(/databases/$(database)/documents/installmentContracts/$(contractId));
+        allow update, delete: if false;
+      }
     }
   }
 }

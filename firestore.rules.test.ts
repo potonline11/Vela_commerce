@@ -24,8 +24,15 @@ assert.ok(rulesSource.includes('existing().sellerUid != request.auth.uid'), 'Mus
 assert.ok(rulesSource.includes('getAfter(/databases/$(database)/documents/commissions/'), 'Must enforce atomic commission credit via getAfter');
 assert.ok(rulesSource.includes('getAfter(/databases/$(database)/documents/auctions/$(auctionId)/bids/'), 'Must enforce atomic bid ledger sync via getAfter');
 assert.ok(rulesSource.includes('existsAfter(/databases/$(database)/documents/orders/'), 'Must enforce atomic order existence via existsAfter');
+assert.ok(rulesSource.includes('isValidPhoneInventory('), 'Must enforce isValidPhoneInventory blueprint');
+assert.ok(rulesSource.includes('isValidInstallmentBooking('), 'Must enforce isValidInstallmentBooking blueprint');
+assert.ok(rulesSource.includes('isValidInstallmentContract('), 'Must enforce isValidInstallmentContract blueprint');
+assert.ok(rulesSource.includes('isValidInstallmentPayment('), 'Must enforce isValidInstallmentPayment blueprint');
+assert.ok(rulesSource.includes('match /phoneInventory/{phoneId}'), 'Must define phoneInventory security block');
+assert.ok(rulesSource.includes('match /installmentBookings/{bookingId}'), 'Must define installmentBookings security block');
+assert.ok(rulesSource.includes('match /installmentContracts/{contractId}'), 'Must define installmentContracts security block');
 assert.ok(!/allow\s+read\s*:\s*if\s+true/.test(rulesSource), 'No open read allowed');
 assert.ok(!/allow\s+write\s*:\s*if\s+true/.test(rulesSource), 'No open write allowed');
-assert.ok(rulesSource.includes('allow update, delete: if false;'), 'Security logs and auction bids must be immutable');
+assert.ok(rulesSource.includes('allow update, delete: if false;'), 'Security logs, auction bids, and installment payment receipts must be immutable');
 
-console.log('All 19 static Red Team security assertions passed.');
+console.log('All 26 static Red Team security assertions passed.');

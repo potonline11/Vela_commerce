@@ -242,3 +242,100 @@ export interface EmailConfirmationResult {
   message?: string;
 }
 
+export type PhoneCondition = 'new' | 'like_new' | 'secondhand';
+export type InstallmentBookingStatus = 'pending' | 'approved' | 'rejected' | 'converted';
+export type InstallmentContractStatus = 'active' | 'completed' | 'defaulted' | 'cancelled';
+export type InstallmentPaymentMethod = 'cash' | 'promptpay' | 'bank_transfer';
+export type InstallmentDueStatus = 'completed' | 'overdue' | 'due_today' | 'due_soon' | 'normal';
+
+export interface InstallmentPlanOption {
+  months: number;
+  monthlyPayment: number;
+}
+
+export interface PhoneInventoryItem {
+  id: string;
+  model: string;
+  brand: string;
+  storage: string;
+  color: string;
+  condition: PhoneCondition;
+  fullPrice: number;
+  startingDownPayment: number;
+  defaultInterestRate: number;
+  installmentPlans: string[];
+  imageUrl: string;
+  description: string;
+  stock: number;
+  active: boolean;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface InstallmentBookingRecord {
+  id: string;
+  requesterUid: string;
+  phoneId: string;
+  phoneModel: string;
+  storage: string;
+  color: string;
+  fullPrice: number;
+  desiredDownPayment: number;
+  desiredMonths: number;
+  estimatedMonthly: number;
+  customerName: string;
+  customerPhone: string;
+  referralCode?: string;
+  note?: string;
+  contractId?: string;
+  status: InstallmentBookingStatus;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface InstallmentContractRecord {
+  id: string;
+  contractNumber: string;
+  phoneId?: string;
+  bookingId?: string;
+  memberUid?: string;
+  referralCode?: string;
+  customerName: string;
+  customerPhone: string;
+  phoneModel: string;
+  storage?: string;
+  color?: string;
+  imei: string;
+  phonePrice: number;
+  downPayment: number;
+  financedAmount: number;
+  interestRatePercent: number;
+  totalInterest: number;
+  totalPayable: number;
+  totalInstallments: number;
+  monthlyPayment: number;
+  paidInstallments: number;
+  paidAmount: number;
+  remainingBalance: number;
+  startDate: string;
+  nextDueDate: string;
+  lastPaymentId?: string;
+  status: InstallmentContractStatus;
+  notes?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface InstallmentPaymentRecord {
+  id: string;
+  contractId: string;
+  contractNumber: string;
+  receiptNumber: string;
+  installmentNumber: number;
+  amountPaid: number;
+  paymentMethod: InstallmentPaymentMethod;
+  remainingAfter: number;
+  receivedByUid: string;
+  note?: string;
+  paidAt?: unknown;
+}

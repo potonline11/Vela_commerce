@@ -21,13 +21,19 @@ import {
   subscribeSecurityLogs,
 } from './services/commerceService';
 import { StorefrontView } from './components/StorefrontView';
+import { PhoneStorefrontView } from './components/PhoneStorefrontView';
 import { MarketplaceAuctionView } from './components/MarketplaceAuctionView';
 import { DashboardView } from './components/DashboardView';
 import { NetworkView } from './components/NetworkView';
 import { DropshipView } from './components/DropshipView';
-import { AdminView } from './components/AdminView';
+import { AdminView, type AdminSection } from './components/AdminView';
 import { AuthModal, type AuthModalMode } from './components/AuthModal';
 import { CURATED_CJ_CATALOG } from './data/curatedCatalog';
+import {
+  subscribeInstallmentBookings,
+  subscribeInstallmentContracts,
+  subscribePhoneInventory,
+} from './services/phoneInstallmentService';
 import {
   CheckoutDrawer,
   type CheckoutReceiptData,
@@ -41,23 +47,26 @@ import type {
   CartItem,
   CommissionRecord,
   DirectCheckoutTarget,
+  InstallmentBookingRecord,
+  InstallmentContractRecord,
   MemberListingRecord,
   MemberPrivateInfo,
   MemberProfile,
   OrderRecord,
   PayoutRequestRecord,
+  PhoneInventoryItem,
   ProductItem,
   SecurityLogRecord,
 } from './types';
 
-type ActiveTab = 'storefront' | 'market' | 'dashboard' | 'network' | 'dropship';
+type ActiveTab = 'phones' | 'storefront' | 'market' | 'dashboard' | 'network' | 'dropship';
 type WorkspaceMode = 'member' | 'admin';
 
 function AppShell() {
   const [lang, setLang] = useState<Lang>('th');
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>('member');
-  const [adminInitialSection, setAdminInitialSection] = useState<'overview' | 'system_cj'>('overview');
-  const [activeTab, setActiveTab] = useState<ActiveTab>('storefront');
+  const [adminInitialSection, setAdminInitialSection] = useState<AdminSection>('phone_installments');
+  const [activeTab, setActiveTab] = useState<ActiveTab>('phones');
   const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [authReady, setAuthReady] = useState(false);
@@ -77,6 +86,9 @@ function AppShell() {
   const [commissions, setCommissions] = useState<CommissionRecord[]>([]);
   const [payouts, setPayouts] = useState<PayoutRequestRecord[]>([]);
   const [securityLogs, setSecurityLogs] = useState<SecurityLogRecord[]>([]);
+  const [phoneInventory, setPhoneInventory] = useState<PhoneInventoryItem[]>([]);
+  const [installmentBookings, setInstallmentBookings] = useState<InstallmentBookingRecord[]>([]);
+  const [installmentContracts, setInstallmentContracts] = useState<InstallmentContractRecord[]>([]);
 
   const [cart, setCart] = useState<CartItem[]>([]);
   const [directTarget, setDirectTarget] = useState<DirectCheckoutTarget | null>(null);
@@ -173,18 +185,24 @@ function AppShell() {
     return () => unsub();
   }, []);
 
-  // Public + Seller/Admin-Scoped Subscriptions for Member Marketplace & Live Auctions
+  // Public + Seller/Admin-Scoped Subscriptions for Member Marketplace, Live Auctions & Phone Inventory
   useEffect(() => {
     const unsubListings = subscribeMemberListings(user?.uid || null, isAdmin, setMemberListings);
     const unsubAuctions = subscribeAuctions(user?.uid || null, isAdmin, setAuctions);
+    const unsubPhones = subscribePhoneInventory(isAdmin, setPhoneInventory);
     return () => {
       unsubListings();
       unsubAuctions();
+      unsubPhones();
     };
   }, [user?.uid, isAdmin]);
 
   useEffect(() => {
-    if (!authReady || !user) return;
+    if (!authReady || !user) {
+      setInstallmentBookings([]);
+      setInstallmentContracts([]);
+      return;
+    }
 
     const unsubs = [
       subscribeMyProfile(user.uid, setProfile),
@@ -197,6 +215,8 @@ function AppShell() {
       subscribeMyCommissions(user.uid, isAdmin, setCommissions),
       subscribeMyPayoutRequests(user.uid, isAdmin, setPayouts),
       subscribeSecurityLogs(user.uid, isAdmin, setSecurityLogs),
+      subscribeInstallmentBookings(user.uid, isAdmin, setInstallmentBookings),
+      subscribeInstallmentContracts(user.uid, isAdmin, setInstallmentContracts),
     ];
 
     return () => {
@@ -484,7 +504,7 @@ function AppShell() {
           {/* Zone 1: Brand Logo + Single-line Brand Wordmark */}
           <button
             type="button"
-            onClick={() => navigateMemberTab('storefront')}
+            onClick={() => navigateMemberTab('phones')}
             className="inline-flex items-center gap-2.5 text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
           >
             <img
@@ -500,11 +520,11 @@ function AppShell() {
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
             {(
               [
+                ['phones', t.navPhoneStorefront],
                 ['storefront', t.navStorefront],
                 ['market', t.navMarketAuction],
                 ['dashboard', t.navDashboard],
                 ['network', t.navNetwork],
-                ['dropship', t.navDropship],
               ] as const
             ).map(([key, label]) => {
               const isTabActive = workspaceMode === 'member' && activeTab === key;
@@ -515,8 +535,8 @@ function AppShell() {
                   onClick={() => navigateMemberTab(key)}
                   className={`py-1 whitespace-nowrap shrink-0 transition-colors border-b-2 ${
                     isTabActive
-                      ? 'text-slate-900 border-slate-900'
-                      : 'text-slate-500 border-transparent hover:text-slate-900'
+                      ? 'text-blue-700 border-blue-600 font-semibold'
+                      : 'text-slate-500 border-transparent hover:text-blue-700'
                   }`}
                 >
                   {label}
@@ -532,7 +552,7 @@ function AppShell() {
               setDirectTarget(null);
               setDrawerOpen(true);
             }}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 tabular-nums"
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0 tabular-nums"
           >
             <ShoppingBag className="w-3.5 h-3.5" />
             <span>
@@ -545,9 +565,10 @@ function AppShell() {
       {/* Workspace Sub-Toolbar (Admin/Member Switch, Account Summary, Mobile Nav & Language) */}
       <div className="bg-white border-b border-slate-200">
         <div className="max-w-[1280px] mx-auto px-6 py-2.5 flex flex-wrap items-center justify-between gap-4 text-xs">
-          <div className="flex md:hidden items-center gap-3 overflow-x-auto">
+          <div className="flex md:hidden items-center gap-2 overflow-x-auto">
             {(
               [
+                ['phones', t.navPhoneStorefront],
                 ['storefront', t.navStorefront],
                 ['market', t.navMarketAuction],
                 ['dashboard', t.navDashboard],
@@ -561,10 +582,10 @@ function AppShell() {
                   key={key}
                   type="button"
                   onClick={() => navigateMemberTab(key)}
-                  className={`px-2.5 py-1 rounded-md whitespace-nowrap shrink-0 ${
+                  className={`px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0 font-medium ${
                     isTabActive
-                      ? 'bg-slate-900 text-white font-medium'
-                      : 'text-slate-600 hover:bg-slate-100'
+                      ? 'bg-blue-600 text-white'
+                      : 'text-slate-600 hover:bg-blue-50 hover:text-blue-700'
                   }`}
                 >
                   {label}
@@ -622,6 +643,17 @@ function AppShell() {
           <div className="flex items-center gap-3 ml-auto">
             <button
               type="button"
+              onClick={() => navigateMemberTab('dropship')}
+              className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-colors whitespace-nowrap ${
+                workspaceMode === 'member' && activeTab === 'dropship'
+                  ? 'bg-blue-50 text-blue-700 font-semibold'
+                  : 'text-slate-600 hover:text-blue-700 hover:bg-slate-100'
+              }`}
+            >
+              <span>{t.navDropship}</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setLang((prev) => (prev === 'th' ? 'en' : 'th'))}
               className="inline-flex items-center gap-1.5 px-2.5 py-1 text-slate-600 hover:text-slate-900 rounded-md hover:bg-slate-100 transition-colors whitespace-nowrap"
             >
@@ -666,6 +698,9 @@ function AppShell() {
             memberListings={memberListings}
             auctions={auctions}
             products={products}
+            phoneInventory={phoneInventory}
+            installmentBookings={installmentBookings}
+            installmentContracts={installmentContracts}
             usdToThbRate={usdToThbRate}
             markupPercent={markupPercent}
             securityLogs={securityLogs}
@@ -673,6 +708,27 @@ function AppShell() {
           />
         ) : (
           <>
+            {activeTab === 'phones' && (
+              <PhoneStorefrontView
+                user={user}
+                profile={profile}
+                capturedRefCode={capturedRefCode}
+                phones={phoneInventory}
+                myBookings={
+                  user ? installmentBookings.filter((b) => b.requesterUid === user.uid) : []
+                }
+                myContracts={
+                  user ? installmentContracts.filter((c) => c.memberUid === user.uid) : []
+                }
+                isAdmin={isAdmin}
+                onOpenAuthModal={(mode) => openAuthModal(mode || 'login')}
+                onOpenAdminInstallments={() => {
+                  setAdminInitialSection('phone_installments');
+                  setWorkspaceMode('admin');
+                }}
+              />
+            )}
+
             {activeTab === 'storefront' && (
               <StorefrontView
                 lang={lang}

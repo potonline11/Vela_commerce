@@ -13,12 +13,14 @@ import {
   Search,
   ShieldAlert,
   ShieldCheck,
+  Smartphone,
   Store,
   Users,
   Wallet,
   XCircle,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
+import { PhoneInstallmentAdminView } from './PhoneInstallmentAdminView';
 import type { Lang } from '../i18n';
 import {
   adminCancelAuction,
@@ -33,16 +35,25 @@ import type {
   CjStatusResponse,
   CommissionRecord,
   EmailStatusResponse,
+  InstallmentBookingRecord,
+  InstallmentContractRecord,
   MemberListingRecord,
   MemberProfile,
   OrderRecord,
   OrderShippingPii,
   PayoutRequestRecord,
+  PhoneInventoryItem,
   ProductItem,
   SecurityLogRecord,
 } from '../types';
 
-type AdminSection = 'overview' | 'payouts' | 'members' | 'orders_market' | 'system_cj';
+export type AdminSection =
+  | 'phone_installments'
+  | 'overview'
+  | 'payouts'
+  | 'members'
+  | 'orders_market'
+  | 'system_cj';
 
 interface AdminViewProps {
   lang: Lang;
@@ -55,6 +66,9 @@ interface AdminViewProps {
   memberListings: MemberListingRecord[];
   auctions: AuctionRecord[];
   products: ProductItem[];
+  phoneInventory: PhoneInventoryItem[];
+  installmentBookings: InstallmentBookingRecord[];
+  installmentContracts: InstallmentContractRecord[];
   usdToThbRate: number;
   markupPercent: number;
   securityLogs: SecurityLogRecord[];
@@ -64,7 +78,7 @@ interface AdminViewProps {
 export function AdminView({
   lang,
   user,
-  initialSection = 'overview',
+  initialSection = 'phone_installments',
   allMembers,
   orders,
   commissions,
@@ -72,6 +86,9 @@ export function AdminView({
   memberListings,
   auctions,
   products,
+  phoneInventory,
+  installmentBookings,
+  installmentContracts,
   usdToThbRate,
   markupPercent,
   securityLogs,
@@ -358,7 +375,19 @@ export function AdminView({
     }
   };
 
+  const pendingPhoneBookingsCount = installmentBookings.filter(
+    (b) => b.status === 'pending' || b.status === 'approved'
+  ).length;
+  const activePhoneContractsCount = installmentContracts.filter((c) => c.status === 'active').length;
+
   const navItems: Array<{ id: AdminSection; labelTh: string; labelEn: string; icon: React.ReactNode; count?: number }> = [
+    {
+      id: 'phone_installments',
+      labelTh: 'ระบบร้านผ่อนมือถือ & นำเข้า FB',
+      labelEn: 'Phone Installments & FB Import',
+      icon: <Smartphone className="w-4 h-4" />,
+      count: pendingPhoneBookingsCount + activePhoneContractsCount,
+    },
     {
       id: 'overview',
       labelTh: 'ภาพรวมระบบ & รายได้ 5%',
@@ -467,6 +496,16 @@ export function AdminView({
         </aside>
 
         <div className="lg:col-span-9 space-y-8">
+          {/* SECTION 0: MOBILE PHONE INSTALLMENT MANAGEMENT SYSTEM */}
+          {section === 'phone_installments' && (
+            <PhoneInstallmentAdminView
+              user={user}
+              phones={phoneInventory}
+              bookings={installmentBookings}
+              contracts={installmentContracts}
+            />
+          )}
+
           {/* SECTION 1: SYSTEM OVERVIEW */}
           {section === 'overview' && (
             <>

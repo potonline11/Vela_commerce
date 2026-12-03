@@ -3,7 +3,8 @@ export type Lang = 'th' | 'en';
 export const COPY = {
   th: {
     brand: 'Vela Commerce',
-    navStorefront: 'หน้าร้านค้า',
+    navPhoneStorefront: 'หน้าร้านออนไลน์',
+    navStorefront: 'สินค้าทั่วไป',
     navMarketAuction: 'ตลาด & ประมูล',
     navDashboard: 'แดชบอร์ดยอดขาย',
     navNetwork: 'เครือข่าย MLM',
@@ -98,7 +99,8 @@ export const COPY = {
   },
   en: {
     brand: 'Vela Commerce',
-    navStorefront: 'Storefront',
+    navPhoneStorefront: 'Phone Store',
+    navStorefront: 'General Store',
     navMarketAuction: 'Market & Auctions',
     navDashboard: 'Dashboard',
     navNetwork: 'MLM Network',
