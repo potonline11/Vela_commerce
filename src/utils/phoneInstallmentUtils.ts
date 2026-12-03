@@ -31,16 +31,16 @@ export interface InstallmentQuote {
 }
 
 const BRAND_RULES: Array<{ brand: string; pattern: RegExp }> = [
-  { brand: 'Apple', pattern: /\b(iphone|ipad|apple)\b|ไอโฟน/i },
-  { brand: 'Samsung', pattern: /\b(samsung|galaxy|z\s*fold|z\s*flip|s2[0-6])\b|ซัมซุง/i },
-  { brand: 'OPPO', pattern: /\b(oppo|reno|find\s*x|find\s*n)\b|ออปโป้/i },
-  { brand: 'vivo', pattern: /\b(vivo|iqoo|v[2-4]\d|x[12]\d0)\b|วีโว่/i },
-  { brand: 'Xiaomi', pattern: /\b(xiaomi|redmi|poco|mi\s*\d+)\b|เสียวหมี่/i },
-  { brand: 'realme', pattern: /\b(realme|gt\s*neo)\b|เรียลมี/i },
-  { brand: 'HONOR', pattern: /\b(honor|magic\s*\d)\b/i },
-  { brand: 'Huawei', pattern: /\b(huawei|pura|mate\s*\d+)\b/i },
-  { brand: 'Google', pattern: /\b(pixel\s*\d)\b/i },
-  { brand: 'OnePlus', pattern: /\b(oneplus)\b/i },
+  { brand: 'Apple', pattern: /\b(?:iphone|ipad|apple)|ไอโฟน/i },
+  { brand: 'Samsung', pattern: /\b(?:samsung|galaxy|z\s*fold|z\s*flip|s2[0-6])|ซัมซุง/i },
+  { brand: 'OPPO', pattern: /\b(?:oppo|reno|find\s*x|find\s*n)|ออปโป้/i },
+  { brand: 'vivo', pattern: /\b(?:vivo|iqoo|v[2-4]\d|x[12]\d0)|วีโว่/i },
+  { brand: 'Xiaomi', pattern: /\b(?:xiaomi|redmi|poco|mi\s*\d+)|เสียวหมี่/i },
+  { brand: 'realme', pattern: /\b(?:realme|gt\s*neo)|เรียลมี/i },
+  { brand: 'HONOR', pattern: /\b(?:honor|magic\s*\d)/i },
+  { brand: 'Huawei', pattern: /\b(?:huawei|pura|mate\s*\d+)/i },
+  { brand: 'Google', pattern: /\b(?:pixel\s*\d)/i },
+  { brand: 'OnePlus', pattern: /\b(?:oneplus)/i },
 ];
 
 const COLOR_DICTIONARY: Array<{ label: string; pattern: RegExp }> = [
@@ -85,20 +85,34 @@ function normalizeText(input: string): string {
     .replace(/\u200B/g, '');
 }
 
+/**
+ * Strips ALL emojis, variation selectors (like ⭐️ = \u2B50\uFE0F), decorative symbols,
+ * hashtags (#วางดาวน์รับเครื่อง, #ลาดพร้าว101), and Facebook UI labels ("ดูน้อยลง" / "ดูเพิ่มเติม")
+ * so regex matching is 100% immune to any star, heart, diamond, flower, or icon changes!
+ */
+function stripEmojisAndNoise(input: string): string {
+  return input
+    .replace(/#[^\s#]+/g, ' ')
+    .replace(/(?:ดูน้อยลง|ดูเพิ่มเติม|See more|See less)/gi, ' ')
+    .replace(/\p{Extended_Pictographic}/gu, ' ')
+    .replace(/[\uFE0E\uFE0F\u200D\u20E3]/g, '')
+    .replace(/[\u2600-\u27BF]/g, ' ')
+    .replace(/[•●○◉◎◇◆□■△▲▽▼▶►◄◀♦♣♠♥❤❥❣✔✓✗✘➜➔➝➞➟➠➡➢➣➤➥➦➧➨➩➪➫➬➭➮➯]/g, ' ')
+    .replace(/[ \t]+/g, ' ');
+}
+
 function isInstallmentLine(line: string): boolean {
-  return /(\d{1,2})\s*(?:เดือน|งวด|ด\.)|(?:ส่ง|ผ่อน|งวดละ|เดือนละ)\s*(?:฿)?\s*\d/.test(line);
+  return /(\d{1,2})\s*(?:เดือน|งวด|ด\.)|(?:ส่งต่อ|ส่ง|ผ่อน|งวดละ|เดือนละ)\s*(?:฿)?\s*\d/.test(line);
 }
 
 /**
  * 100% Offline JavaScript Regex/Text Parser for Thai & English Facebook Phone Posts.
- * Zero network calls, zero Gemini API dependency, instant results.
- * Supports real Thai FB shop formats including:
- * - "วางดาวน์รับเครื่อง ไม่เช็คเครดิตบูโร \n 🌟 3,000 บาท 🌟"
- * - "ส่ง 3,710 จำนวน 12 เดือน", "ส่ง 3,060 จำนวน 15 เดือน", "3340*12เดือน", "ผ่อน 12 งวดๆละ 3,340"
+ * Zero network calls, zero Gemini API dependency, completely emoji/symbol-agnostic.
  */
 export function parseFacebookPhonePost(rawText: string): ParsedFacebookPhonePost {
   const normalized = normalizeText(rawText || '').trim();
-  const lines = normalized
+  const cleanForParsing = stripEmojisAndNoise(normalized).trim();
+  const lines = cleanForParsing
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);
@@ -108,7 +122,7 @@ export function parseFacebookPhonePost(rawText: string): ParsedFacebookPhonePost
   // 1. Detect Brand
   let brand = '';
   for (const rule of BRAND_RULES) {
-    if (rule.pattern.test(normalized)) {
+    if (rule.pattern.test(cleanForParsing)) {
       brand = rule.brand;
       break;
     }
@@ -116,9 +130,9 @@ export function parseFacebookPhonePost(rawText: string): ParsedFacebookPhonePost
 
   // 2. Detect Storage (e.g. 64GB, 128 GB, 256GB, 512GB, 1TB, 2TB, 12/256GB, 256G)
   let storage = '';
-  const ramRomMatch = normalized.match(/\b(\d{1,2})\s*[/+]\s*(64|128|256|512|1024)\s*(?:gb|g)?\b/i);
-  const storageMatch = normalized.match(
-    /\b(32|64|128|256|512)\s*(?:GB|G)\b|\b([12])\s*TB\b|ความจุ\s*[:=]?\s*(\d+\s*(?:GB|TB|G|กิก|กิ๊ก))/i
+  const ramRomMatch = cleanForParsing.match(/\b(\d{1,2})\s*[/+]\s*(64|128|256|512|1024)\s*(?:gb|g)?\b/i);
+  const storageMatch = cleanForParsing.match(
+    /(?:^|[^\d])(32|64|128|256|512)\s*(?:GB|G)(?:$|[^a-zA-Z])|(?:^|[^\d])([12])\s*TB(?:$|[^a-zA-Z])|ความจุ\s*[:=]?\s*(\d+\s*(?:GB|TB|G|กิก|กิ๊ก))/i
   );
   if (ramRomMatch) {
     storage = `${ramRomMatch[2]}GB`;
@@ -137,8 +151,8 @@ export function parseFacebookPhonePost(rawText: string): ParsedFacebookPhonePost
 
   // 3. Detect Color
   let color = '';
-  const explicitColorMatch = normalized.match(
-    /(?:สี|Color)\s*[:=\-]?\s*([ก-๙a-zA-Z\s]{2,28})(?=\s*(?:\n|,|\/|\||ราคา|ดาวน์|ความจุ|\d|$))/i
+  const explicitColorMatch = cleanForParsing.match(
+    /(?:สี|Color)[ \t]*[:=\-]?[ \t]*([ก-๙a-zA-Z ]{2,28})(?=[ \t]*(?:\n|,|\/|\||ราคา|ดาวน์|ความจุ|\d|$))/i
   );
   if (explicitColorMatch && explicitColorMatch[1]) {
     const candidate = explicitColorMatch[1].trim();
@@ -148,7 +162,7 @@ export function parseFacebookPhonePost(rawText: string): ParsedFacebookPhonePost
   }
   if (!color) {
     for (const c of COLOR_DICTIONARY) {
-      if (c.pattern.test(normalized)) {
+      if (c.pattern.test(cleanForParsing)) {
         color = c.label;
         break;
       }
@@ -158,33 +172,33 @@ export function parseFacebookPhonePost(rawText: string): ParsedFacebookPhonePost
 
   // 4. Detect Condition
   let condition: PhoneCondition = 'new';
-  if (/มือสอง|มือ\s*2|second\s*hand|เครื่องมือสอง|สภาพ\s*9[0-9]%/i.test(normalized)) {
-    condition = /9[89]%|นางฟ้า|เหมือนใหม่|like\s*new/i.test(normalized) ? 'like_new' : 'secondhand';
-  } else if (/นางฟ้า|เหมือนใหม่|like\s*new|โชว์|demo/i.test(normalized)) {
+  if (/มือสอง|มือ\s*2|second\s*hand|เครื่องมือสอง|สภาพ\s*9[0-9]%/i.test(cleanForParsing)) {
+    condition = /9[89]%|นางฟ้า|เหมือนใหม่|like\s*new/i.test(cleanForParsing) ? 'like_new' : 'secondhand';
+  } else if (/นางฟ้า|เหมือนใหม่|like\s*new|โชว์|demo/i.test(cleanForParsing)) {
     condition = 'like_new';
   }
 
   // 5. Detect Model Name
   let model = '';
-  const explicitModelMatch = normalized.match(
+  const explicitModelMatch = cleanForParsing.match(
     /(?:ชื่อรุ่น|Model|รุ่น(?!(?:นี้|อื่น|ไหน|ยอดนิยม|ใหม่|ฮิต|ขายดี|ท็อป|เรือธง)))\s*[:=\-]?\s*([^\n,|/]+)/i
   );
   if (explicitModelMatch && explicitModelMatch[1]) {
     model = explicitModelMatch[1].trim();
   } else {
     const knownModelPatterns = [
-      /\b(iPhone\s*\d{1,2}\s*(?:Pro\s*Max|Pro|Plus|Mini|Air|e)?)\b/i,
+      /\b(iPhone\s*\d{1,2}\s*(?:Pro\s*Max|Pro|Plus|Mini|Air|e)?)/i,
       /(ไอโฟน\s*\d{1,2}\s*(?:โปรแม็กซ์|โปรแมกซ์|โปร|พลัส|มินิ|Pro\s*Max|Pro|Plus)?)/i,
-      /\b((?:Samsung\s*)?Galaxy\s*(?:S\d{2}\s*(?:Ultra|Plus|\+|FE)?|Z\s*(?:Fold|Flip)\s*\d|A\d{2}\s*(?:5G)?))\b/i,
-      /\b(OPPO\s*(?:Reno\s*\d+\s*(?:Pro|5G)?|Find\s*[XN]\d+\s*(?:Pro|Ultra)?|A\d+[a-z]?))\b/i,
-      /\b(vivo\s*(?:V\d+\s*(?:Pro|e|5G)?|X\d+\s*(?:Pro|Ultra)?|Y\d+[a-z]?))\b/i,
-      /\b((?:Xiaomi|Redmi\s*Note|Redmi|POCO)\s*[A-Z]?\d+\s*(?:Pro\s*Plus|Pro\+|Pro|Ultra|T|5G)?)\b/i,
-      /\b(realme\s*(?:GT\s*\d+\s*(?:Pro)?|\d+\s*(?:Pro\+|Pro|5G)?|C\d+))\b/i,
-      /\b(iPad\s*(?:Pro|Air|Mini)?\s*(?:M\d|\d{1,2}|Gen\s*\d{1,2})?)\b/i,
+      /\b((?:Samsung\s*)?Galaxy\s*(?:S\d{2}\s*(?:Ultra|Plus|\+|FE)?|Z\s*(?:Fold|Flip)\s*\d|A\d{2}\s*(?:5G)?))/i,
+      /\b(OPPO\s*(?:Reno\s*\d+\s*(?:Pro|5G)?|Find\s*[XN]\d+\s*(?:Pro|Ultra)?|A\d+[a-z]?))/i,
+      /\b(vivo\s*(?:V\d+\s*(?:Pro|e|5G)?|X\d+\s*(?:Pro|Ultra)?|Y\d+[a-z]?))/i,
+      /\b((?:Xiaomi|Redmi\s*Note|Redmi|POCO)\s*[A-Z]?\d+\s*(?:Pro\s*Plus|Pro\+|Pro|Ultra|T|5G)?)/i,
+      /\b(realme\s*(?:GT\s*\d+\s*(?:Pro)?|\d+\s*(?:Pro\+|Pro|5G)?|C\d+))/i,
+      /\b(iPad\s*(?:Pro|Air|Mini)?\s*(?:M\d|\d{1,2}|Gen\s*\d{1,2})?)/i,
     ];
 
     for (const pat of knownModelPatterns) {
-      const m = normalized.match(pat);
+      const m = cleanForParsing.match(pat);
       if (m && m[1]) {
         model = m[1].replace(/\s+/g, ' ').trim();
         break;
@@ -197,25 +211,25 @@ export function parseFacebookPhonePost(rawText: string): ParsedFacebookPhonePost
         lines.find((l) => l.length >= 4 && !/^(ราคา|ดาวน์|วางดาวน์|ผ่อน|ส่ง|ทัก|สนใจ|โปรโมชั่น)/i.test(l)) ||
         lines[0];
       model = firstLine
-        .replace(/[#🔥✨📱💥🎉✅⭐️🌟]+/g, '')
-        .replace(/\b(32|64|128|256|512)\s*(?:GB|G)\b|\b[12]\s*TB\b/gi, '')
+        .replace(/(?:^|[^\d])(32|64|128|256|512)\s*(?:GB|G)\b|\b[12]\s*TB\b/gi, ' ')
+        .replace(/มือ\s*2|มือสอง/gi, ' ')
         .replace(/\s+/g, ' ')
         .trim()
         .slice(0, 80);
     }
   }
 
-  // Normalize common Thai/English mobile naming cleanly (e.g. "iphone 16 promax" -> "iPhone 16 Pro Max")
+  // Normalize common Thai/English mobile naming cleanly (e.g. "Iphone17" -> "iPhone 17", "iphone 12 promax" -> "iPhone 12 Pro Max")
   if (model) {
     model = model
       .replace(/^ไอโฟน/i, 'iPhone')
+      .replace(/\biphone\s*(\d)/gi, 'iPhone $1')
       .replace(/\biphone\b/gi, 'iPhone')
       .replace(/\bipad\b/gi, 'iPad')
-      .replace(/promax|โปรแม็กซ์|โปรแมกซ์/gi, 'Pro Max')
-      .replace(/\bpro\b|โปร/gi, 'Pro')
-      .replace(/\bplus\b|พลัส/gi, 'Plus')
-      .replace(/\bultra\b/gi, 'Ultra')
-      .replace(/[#🔥✨📱💥🎉✅⭐️🌟]+/g, '')
+      .replace(/promax|โปรแม็กซ์|โปรแมกซ์/gi, ' Pro Max')
+      .replace(/\bpro\b|โปร/gi, ' Pro')
+      .replace(/\bplus\b|พลัส/gi, ' Plus')
+      .replace(/\bultra\b/gi, ' Ultra')
       .replace(/\s+/g, ' ')
       .trim();
     if (!brand) {
@@ -229,11 +243,7 @@ export function parseFacebookPhonePost(rawText: string): ParsedFacebookPhonePost
     detectedFields.push(`รุ่น ${model}`);
   }
 
-  // 6. Detect Installment Plans
-  // Supports ALL common Thai Facebook phone shop styles:
-  // - "ส่ง 3,710 จำนวน 12 เดือน", "ส่ง 3,060 จำนวน 15 เดือน", "ส่ง 2,620 จำนวน 18 เดือน"
-  // - "3340*12เดือน", "3,340 x 12 เดือน", "3,710 / 12 เดือน"
-  // - "ผ่อน 12 งวดๆละ 3,340", "12 เดือน ส่ง 3,710", "12 เดือน 3,710 บาท"
+  // 6. Detect Installment Plans (on emoji/hashtag-cleaned text)
   const planMap = new Map<number, number>();
   const addPlan = (monthsRaw: string, amountRaw: string) => {
     const months = Number(monthsRaw);
@@ -254,17 +264,17 @@ export function parseFacebookPhonePost(rawText: string): ParsedFacebookPhonePost
 
   let match: RegExpExecArray | null;
 
-  // Pattern A: "ส่ง 3,710 จำนวน 12 เดือน" / "ผ่อน 3,710 นาน 12 เดือน" / "จ่าย 3,710 (12 งวด)" / "3,710 บาท จำนวน 12 เดือน"
+  // Pattern A: "ส่ง 3,710 จำนวน 12 เดือน" / "ผ่อน 3,710 นาน 12 เดือน" / "ส่งต่อ 2,020*10เดือน"
   const patternAmountThenMonthsWords =
-    /(?:(?:ส่ง|ผ่อน|จ่าย|ชำระ|ค่างวด|เดือนละ|งวดละ)(?:เดือนละ|งวดละ|เพียง|แค่)?\s*)?(?:฿)?\s*(\d{1,3}(?:,\d{3})+|\d{3,6})\s*(?:บาท|บ\.|฿|\.-)?\s*(?:จำนวน|นาน|ระยะเวลา|ทั้งหมด|ผ่อน|ส่ง|\/|\(|x|X|\*)\s*(\d{1,2})\s*(?:เดือน|งวด|ด\.)/gi;
-  while ((match = patternAmountThenMonthsWords.exec(normalized)) !== null) {
+    /(?:(?:ส่งต่อ|ส่ง|ผ่อน|จ่าย|ชำระ|ค่างวด|เดือนละ|งวดละ)(?:เดือนละ|งวดละ|เพียง|แค่)?\s*)?(?:฿)?\s*(\d{1,3}(?:,\d{3})+|\d{3,6})\s*(?:บาท|บ\.|฿|\.-)?\s*(?:จำนวน|นาน|ระยะเวลา|ทั้งหมด|ผ่อน|ส่ง|\/|\(|x|X|\*)\s*(\d{1,2})\s*(?:เดือน|งวด|ด\.)/gi;
+  while ((match = patternAmountThenMonthsWords.exec(cleanForParsing)) !== null) {
     addPlan(match[2], match[1]);
   }
 
-  // Pattern B: amount * months (even without Thai word "เดือน", e.g. "3340*12", "3,340 x 12เดือน")
+  // Pattern B: amount * months (even without Thai word "เดือน", e.g. "3340*12", "2,020*10เดือน")
   const patternAmountMultiplyMonths =
     /(\d{1,3}(?:,\d{3})+|\d{3,6})\s*(?:บาท|บ\.|฿)?\s*[*xX\/]\s*(\d{1,2})\s*(?:เดือน|งวด|ด\.?|m|months?)?/gi;
-  while ((match = patternAmountMultiplyMonths.exec(normalized)) !== null) {
+  while ((match = patternAmountMultiplyMonths.exec(cleanForParsing)) !== null) {
     const left = parseNumericAmount(match[1]);
     const right = Number(match[2]);
     if (left && left >= 150 && right >= 2 && right <= 60) {
@@ -275,11 +285,11 @@ export function parseFacebookPhonePost(rawText: string): ParsedFacebookPhonePost
   // Pattern C: months first -> amount (e.g. "12 เดือน ส่ง 3,710", "ผ่อน 12 งวดๆละ 3,340 บาท", "12ด. 3340")
   const patternMonthsFirst =
     /(?:ผ่อน\s*|ส่ง\s*)?(\d{1,2})\s*(?:เดือน|งวด|ด\.)\s*(?:ๆ?\s*ละ|งวดละ|เดือนละ|ส่ง(?:เดือนละ|งวดละ)?|ผ่อน(?:เดือนละ|งวดละ)?|จ่าย|[*xX:=\-/])*\s*(?:฿)?\s*(\d{1,3}(?:,\d{3})+|\d{3,6})\s*(?:บาท|บ\.|฿|\.-)?/gi;
-  while ((match = patternMonthsFirst.exec(normalized)) !== null) {
+  while ((match = patternMonthsFirst.exec(cleanForParsing)) !== null) {
     addPlan(match[1], match[2]);
   }
 
-  // Pattern D: line-by-line fallback for lines containing both a payment keyword ("ส่ง"/"ผ่อน"/"งวดละ") and "X เดือน/งวด"
+  // Pattern D: line-by-line fallback for lines containing both an amount and "X เดือน/งวด"
   for (const line of lines) {
     if (!/(?:เดือน|งวด|ด\.)/.test(line)) continue;
     const monthsInLine = line.match(/(\d{1,2})\s*(?:เดือน|งวด|ด\.)/);
@@ -303,14 +313,16 @@ export function parseFacebookPhonePost(rawText: string): ParsedFacebookPhonePost
     detectedFields.push(`ตารางผ่อน ${installmentPlans.length} แผน`);
   }
 
-  // 7. Detect Starting Down Payment (Supports same-line AND multi-line like:
-  //    "🌟 วางดาวน์รับเครื่อง ไม่เช็คเครดิตบูโร 🌟\n🌟 3,000 บาท 🌟")
+  // 7. Detect Starting Down Payment (100% Emoji/Icon-Agnostic!)
+  // Handles ALL styles:
+  // - "⭐️ 1,400 ⭐️ รับเครื่อง" / "💎 1,400 💎 รับเครื่อง" / "1,400 รับเครื่อง"
+  // - "วางดาวน์รับเครื่อง ไม่เช็คเครดิตบูโร \n 3,000 บาท"
+  // - "ดาวน์เริ่มต้น 4,900 บาท" / "วางดาวน์ 3,000" / "ฟรีดาวน์"
   let startingDownPayment: number | null = null;
-  if (/ฟรีดาวน์|ดาวน์\s*0\s*บาท|ไม่ใช้เงินดาวน์/i.test(normalized)) {
+  if (/ฟรีดาวน์|ดาวน์\s*0\s*บาท|ไม่ใช้เงินดาวน์/i.test(cleanForParsing)) {
     startingDownPayment = 0;
   }
 
-  // 7a. Same-line match (allows filler words & emojis between keyword and amount on the same line)
   if (startingDownPayment === null) {
     const downKeyword =
       /(?:ยอดดาวน์เริ่มต้น|ดาวน์เริ่มต้น|วางดาวน์รับเครื่อง|ดาวน์รับเครื่อง|วางดาวน์|เงินดาวน์|ดาวน์เพียง|ดาวน์แค่|ดาวน์|จ่ายรับเครื่อง|จ่ายวันรับเครื่อง|รับเครื่องเพียง|รับเครื่องแค่|รับเครื่อง|ออกเครื่อง|down(?:\s*payment)?)/i;
@@ -318,24 +330,25 @@ export function parseFacebookPhonePost(rawText: string): ParsedFacebookPhonePost
       const line = lines[i];
       if (!downKeyword.test(line)) continue;
 
-      // Try extracting amount after the keyword on the SAME line (avoiding installment lines)
       const kwMatch = line.match(downKeyword);
       const afterKw = kwMatch && kwMatch.index !== undefined ? line.slice(kwMatch.index + kwMatch[0].length) : line;
       const beforeKw = kwMatch && kwMatch.index !== undefined ? line.slice(0, kwMatch.index) : '';
+
+      // 7a. Number AFTER keyword on same line (e.g. "ดาวน์เริ่มต้น 4,900 บาท" or "รับเครื่อง 1,400")
       const sameLineNum = !isInstallmentLine(afterKw)
         ? afterKw.match(/(?:฿)?\s*(\d{1,3}(?:,\d{3})+|\d{3,6})\s*(?:บาท|บ\.|฿|\.-)?/)
         : null;
       if (sameLineNum && sameLineNum[1]) {
         const val = parseNumericAmount(sameLineNum[1]);
-        if (val !== null) {
+        if (val !== null && !installmentPlans.some((p) => p.monthlyPayment === val)) {
           startingDownPayment = val;
           break;
         }
       }
 
-      // Also handle amount written BEFORE the keyword on the SAME line (e.g. "⭐ 1,400 ⭐ รับเครื่อง")
+      // 7b. Number BEFORE keyword on same line (e.g. "1,400 รับเครื่อง" after stripping ANY star/emoji/icon!)
       const beforeLineNum = !isInstallmentLine(beforeKw)
-        ? beforeKw.match(/(?:฿)?\s*(\d{1,3}(?:,\d{3})+|\d{3,6})\s*(?:บาท|บ\.|฿|\.-)?\s*[⭐🌟✨🔥💥\s]*$/)
+        ? beforeKw.match(/(?:฿)?\s*(\d{1,3}(?:,\d{3})+|\d{3,6})\s*(?:บาท|บ\.|฿|\.-)?\s*$/)
         : null;
       if (beforeLineNum && beforeLineNum[1]) {
         const val = parseNumericAmount(beforeLineNum[1]);
@@ -345,7 +358,7 @@ export function parseFacebookPhonePost(rawText: string): ParsedFacebookPhonePost
         }
       }
 
-      // 7b. Multi-line match: check next 1–2 lines (e.g. "🌟 3,000 บาท 🌟") if not an installment line
+      // 7c. Multi-line match: check next 1–2 lines (e.g. "วางดาวน์รับเครื่อง\n3,000 บาท")
       for (let offset = 1; offset <= 2 && i + offset < lines.length; offset += 1) {
         const nextLine = lines[i + offset];
         if (isInstallmentLine(nextLine)) break;
@@ -360,6 +373,25 @@ export function parseFacebookPhonePost(rawText: string): ParsedFacebookPhonePost
         }
       }
       if (startingDownPayment !== null) break;
+    }
+  }
+
+  // 7d. Smart Fallback: if post has installment plans + a standalone short line like "3,000 บาท" or "2,500"
+  //     above the installment lines (without explicit keyword), treat it as down payment!
+  if (startingDownPayment === null && installmentPlans.length > 0) {
+    for (const line of lines) {
+      if (isInstallmentLine(line)) break;
+      if (/(?:ราคาเต็ม|ราคาสด|เงินสด|ราคาเครื่อง|GB|TB|iPhone|Samsung|Galaxy|OPPO|vivo|Xiaomi|realme|iPad)/i.test(line)) {
+        continue;
+      }
+      const standaloneDown = line.match(/^(?:฿)?\s*(\d{1,3}(?:,\d{3})+|\d{3,5})\s*(?:บาท|บ\.|฿|\.-)?$/);
+      if (standaloneDown && standaloneDown[1]) {
+        const val = parseNumericAmount(standaloneDown[1]);
+        if (val !== null && val >= 300 && val <= 15000 && !installmentPlans.some((p) => p.monthlyPayment === val)) {
+          startingDownPayment = val;
+          break;
+        }
+      }
     }
   }
 
@@ -401,7 +433,7 @@ export function parseFacebookPhonePost(rawText: string): ParsedFacebookPhonePost
   // Generic "ราคา : 39,900" fallback (making sure not a down payment or installment line)
   if (fullPrice === null) {
     for (const line of lines) {
-      if (isInstallmentLine(line) || /ดาวน์/.test(line)) continue;
+      if (isInstallmentLine(line) || /ดาวน์|รับเครื่อง/.test(line)) continue;
       const m = line.match(/(?:ราคา|price)\s*[:=\-]?\s*(?:฿)?\s*(\d{1,3}(?:,\d{3})+|\d{4,6})/i);
       if (m && m[1]) {
         const val = parseNumericAmount(m[1]);
@@ -417,7 +449,7 @@ export function parseFacebookPhonePost(rawText: string): ParsedFacebookPhonePost
   if (fullPrice === null) {
     const standalonePrices: number[] = [];
     for (const line of lines) {
-      if (isInstallmentLine(line)) continue;
+      if (isInstallmentLine(line) || /ดาวน์|รับเครื่อง/.test(line)) continue;
       const thbMatches = line.matchAll(
         /(?:฿\s*(\d{1,3}(?:,\d{3})+|\d{4,6})|(\d{1,3}(?:,\d{3})+|\d{4,6})\s*(?:บาท|บ\.|\.-))/g
       );
