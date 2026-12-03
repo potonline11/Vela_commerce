@@ -347,7 +347,7 @@ service cloud.firestore {
         data.keys().hasOnly([
           'model', 'brand', 'storage', 'color', 'condition', 'fullPrice',
           'startingDownPayment', 'defaultInterestRate', 'installmentPlans',
-          'imageUrl', 'description', 'stock', 'active', 'createdAt', 'updatedAt'
+          'imageUrl', 'imageUrls', 'description', 'stock', 'active', 'createdAt', 'updatedAt'
         ]) &&
         data.model is string && data.model.size() >= 1 && data.model.size() <= 140 &&
         data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 60 &&
@@ -360,6 +360,11 @@ service cloud.firestore {
         data.installmentPlans is list && data.installmentPlans.size() <= 8 &&
         (data.installmentPlans.size() == 0 || (data.installmentPlans[0] is string && data.installmentPlans[0].size() <= 40)) &&
         data.imageUrl is string && data.imageUrl.size() <= 450000 &&
+        (!('imageUrls' in data) || (
+          data.imageUrls is list &&
+          data.imageUrls.size() <= 6 &&
+          (data.imageUrls.size() == 0 || (data.imageUrls[0] is string && data.imageUrls[0].size() <= 180000))
+        )) &&
         data.description is string && data.description.size() <= 1200 &&
         data.stock is int && data.stock >= 0 &&
         data.active is bool &&

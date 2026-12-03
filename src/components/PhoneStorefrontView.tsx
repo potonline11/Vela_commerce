@@ -3,6 +3,8 @@ import {
   Calculator,
   Check,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Copy,
   Link2,
@@ -26,6 +28,7 @@ import {
   decodeInstallmentPlans,
   formatThaiDate,
   formatThb,
+  getPhoneGallery,
 } from '../utils/phoneInstallmentUtils';
 import { submitInstallmentBooking } from '../services/phoneInstallmentService';
 
@@ -93,6 +96,12 @@ export function PhoneStorefrontView({
   const [bookingError, setBookingError] = useState('');
   const [bookingSuccessId, setBookingSuccessId] = useState('');
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [cardPhotoIndex, setCardPhotoIndex] = useState<Record<string, number>>({});
+  const [lightboxState, setLightboxState] = useState<{
+    title: string;
+    images: string[];
+    index: number;
+  } | null>(null);
 
   const activePhones = useMemo(() => phones.filter((p) => p.active), [phones]);
 
@@ -385,36 +394,118 @@ export function PhoneStorefrontView({
                   )
                 : { months: 12, monthlyPayment: fallbackQuote.monthlyPayment };
 
+            const gallery = getPhoneGallery(phone);
+            const activePhotoIdx = Math.min(cardPhotoIndex[phone.id] || 0, Math.max(0, gallery.length - 1));
+            const currentPhoto = gallery[activePhotoIdx] || '';
+            const imgKey = `${phone.id}_${activePhotoIdx}`;
+
             return (
               <article
                 key={phone.id}
                 className="bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col hover:border-blue-300 hover:shadow-md transition-all"
               >
-                {/* Product Image */}
-                <div className="aspect-[4/3] bg-gradient-to-b from-blue-50/50 to-slate-50 border-b border-slate-100 relative flex items-center justify-center p-4 overflow-hidden">
-                  {phone.imageUrl && !failedImages[phone.id] ? (
-                    <img
-                      src={phone.imageUrl}
-                      alt={`${phone.model} ${phone.storage}`}
-                      referrerPolicy="no-referrer"
-                      onError={() =>
-                        setFailedImages((prev) => ({ ...prev, [phone.id]: true }))
-                      }
-                      className="w-full h-full object-contain"
-                    />
-                  ) : (
-                    <div className="flex flex-col items-center justify-center text-blue-300 gap-2">
-                      <Smartphone className="w-12 h-12" />
-                      <span className="text-xs font-medium text-slate-400">{phone.brand}</span>
-                    </div>
-                  )}
-                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-white/95 border border-blue-100 text-xs font-semibold text-blue-700">
-                    {CONDITION_LABEL[phone.condition]}
-                  </span>
-                  {phone.stock <= 3 && phone.stock > 0 && (
-                    <span className="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs font-semibold tabular-nums">
-                      เหลือ {phone.stock} เครื่อง
+                {/* Product Image Gallery */}
+                <div className="bg-gradient-to-b from-blue-50/50 to-slate-50 border-b border-slate-100">
+                  <div className="aspect-[4/3] relative flex items-center justify-center p-4 overflow-hidden">
+                    {currentPhoto && !failedImages[imgKey] ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setLightboxState({
+                            title: `${phone.model} (${phone.storage})`,
+                            images: gallery,
+                            index: activePhotoIdx,
+                          })
+                        }
+                        className="w-full h-full flex items-center justify-center cursor-zoom-in"
+                        title="คลิกเพื่อดูรูปขนาดใหญ่"
+                      >
+                        <img
+                          src={currentPhoto}
+                          alt={`${phone.model} ${phone.storage} รูปที่ ${activePhotoIdx + 1}`}
+                          referrerPolicy="no-referrer"
+                          onError={() =>
+                            setFailedImages((prev) => ({ ...prev, [imgKey]: true }))
+                          }
+                          className="w-full h-full object-contain"
+                        />
+                      </button>
+                    ) : (
+                      <div className="flex flex-col items-center justify-center text-blue-300 gap-2">
+                        <Smartphone className="w-12 h-12" />
+                        <span className="text-xs font-medium text-slate-400">{phone.brand}</span>
+                      </div>
+                    )}
+
+                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-white/95 border border-blue-100 text-xs font-semibold text-blue-700 pointer-events-none">
+                      {CONDITION_LABEL[phone.condition]}
                     </span>
+                    {phone.stock <= 3 && phone.stock > 0 && (
+                      <span className="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs font-semibold tabular-nums pointer-events-none">
+                        เหลือ {phone.stock} เครื่อง
+                      </span>
+                    )}
+
+                    {gallery.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          aria-label="รูปก่อนหน้า"
+                          onClick={() =>
+                            setCardPhotoIndex((prev) => ({
+                              ...prev,
+                              [phone.id]: (activePhotoIdx - 1 + gallery.length) % gallery.length,
+                            }))
+                          }
+                          className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 border border-slate-200 text-slate-700 hover:bg-blue-600 hover:text-white flex items-center justify-center shadow-xs transition-colors"
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="รูปถัดไป"
+                          onClick={() =>
+                            setCardPhotoIndex((prev) => ({
+                              ...prev,
+                              [phone.id]: (activePhotoIdx + 1) % gallery.length,
+                            }))
+                          }
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 border border-slate-200 text-slate-700 hover:bg-blue-600 hover:text-white flex items-center justify-center shadow-xs transition-colors"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                        <span className="absolute bottom-2.5 right-3 px-2 py-0.5 rounded-md bg-slate-900/70 text-white text-[11px] font-semibold tabular-nums pointer-events-none">
+                          {activePhotoIdx + 1} / {gallery.length}
+                        </span>
+                      </>
+                    )}
+                  </div>
+
+                  {/* Clickable Thumbnail Strip when multiple photos exist */}
+                  {gallery.length > 1 && (
+                    <div className="px-3 pb-2.5 flex items-center gap-1.5 overflow-x-auto">
+                      {gallery.map((thumbUrl, idx) => (
+                        <button
+                          key={`${phone.id}_t_${idx}`}
+                          type="button"
+                          onClick={() =>
+                            setCardPhotoIndex((prev) => ({ ...prev, [phone.id]: idx }))
+                          }
+                          className={`w-11 h-11 rounded-lg overflow-hidden border-2 bg-white shrink-0 transition-all ${
+                            idx === activePhotoIdx
+                              ? 'border-blue-600'
+                              : 'border-slate-200 opacity-75 hover:opacity-100'
+                          }`}
+                        >
+                          <img
+                            src={thumbUrl}
+                            alt={`รูปที่ ${idx + 1}`}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover"
+                          />
+                        </button>
+                      ))}
+                    </div>
                   )}
                 </div>
 
@@ -991,6 +1082,87 @@ export function PhoneStorefrontView({
                 </form>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* FULL-SIZE GALLERY LIGHTBOX MODAL */}
+      {lightboxState && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setLightboxState(null)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl border border-slate-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-3.5 bg-blue-700 text-white flex items-center justify-between gap-3">
+              <div className="text-sm font-bold truncate">
+                {lightboxState.title} · รูปที่ {lightboxState.index + 1} / {lightboxState.images.length}
+              </div>
+              <button
+                type="button"
+                onClick={() => setLightboxState(null)}
+                className="p-1.5 rounded-lg hover:bg-blue-800"
+                aria-label="ปิดรูปภาพ"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="relative bg-slate-50 flex items-center justify-center p-4 h-[60vh] max-h-[520px]">
+              <img
+                src={lightboxState.images[lightboxState.index]}
+                alt={lightboxState.title}
+                referrerPolicy="no-referrer"
+                className="max-h-full max-w-full object-contain rounded-lg"
+              />
+              {lightboxState.images.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="รูปก่อนหน้า"
+                    onClick={() =>
+                      setLightboxState((prev) =>
+                        prev
+                          ? { ...prev, index: (prev.index - 1 + prev.images.length) % prev.images.length }
+                          : null
+                      )
+                    }
+                    className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/95 border border-slate-200 text-slate-800 hover:bg-blue-600 hover:text-white flex items-center justify-center shadow"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="รูปถัดไป"
+                    onClick={() =>
+                      setLightboxState((prev) =>
+                        prev ? { ...prev, index: (prev.index + 1) % prev.images.length } : null
+                      )
+                    }
+                    className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/95 border border-slate-200 text-slate-800 hover:bg-blue-600 hover:text-white flex items-center justify-center shadow"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+                </>
+              )}
+            </div>
+            {lightboxState.images.length > 1 && (
+              <div className="p-3 bg-white border-t border-slate-200 flex items-center justify-center gap-2 overflow-x-auto">
+                {lightboxState.images.map((url, idx) => (
+                  <button
+                    key={`lb_${idx}`}
+                    type="button"
+                    onClick={() => setLightboxState((prev) => (prev ? { ...prev, index: idx } : null))}
+                    className={`w-14 h-14 rounded-lg overflow-hidden border-2 shrink-0 ${
+                      idx === lightboxState.index ? 'border-blue-600' : 'border-slate-200 opacity-70 hover:opacity-100'
+                    }`}
+                  >
+                    <img src={url} alt={`รูปที่ ${idx + 1}`} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

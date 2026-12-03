@@ -212,6 +212,7 @@ export async function savePhoneInventoryItem(input: {
   defaultInterestRate: number;
   installmentPlans: string[];
   imageUrl: string;
+  imageUrls?: string[];
   description: string;
   stock: number;
   active: boolean;
@@ -224,6 +225,15 @@ export async function savePhoneInventoryItem(input: {
   const defaultInterestRate = Math.min(100, Math.max(0, Number(input.defaultInterestRate) || 0));
   const stock = Math.max(0, Math.round(Number(input.stock) || 0));
 
+  const cleanGallery = (Array.isArray(input.imageUrls) ? input.imageUrls : [])
+    .map((u) => (u || '').trim())
+    .filter((u) => u.length > 0 && u.length <= 179000)
+    .slice(0, 6);
+  const coverImage = (cleanGallery[0] || input.imageUrl || '').slice(0, 449000);
+  if (cleanGallery.length === 0 && coverImage && coverImage.length <= 179000) {
+    cleanGallery.push(coverImage);
+  }
+
   const payload: Record<string, unknown> = {
     model: input.model.trim().slice(0, 140),
     brand: (input.brand.trim() || 'Smartphone').slice(0, 60),
@@ -234,7 +244,8 @@ export async function savePhoneInventoryItem(input: {
     startingDownPayment,
     defaultInterestRate,
     installmentPlans: input.installmentPlans.slice(0, 8),
-    imageUrl: (input.imageUrl || '').slice(0, 449000),
+    imageUrl: coverImage,
+    imageUrls: cleanGallery,
     description: (input.description || '').trim().slice(0, 1180),
     stock,
     active: Boolean(input.active),

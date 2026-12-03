@@ -313,7 +313,7 @@ export function parseFacebookPhonePost(rawText: string): ParsedFacebookPhonePost
   // 7a. Same-line match (allows filler words & emojis between keyword and amount on the same line)
   if (startingDownPayment === null) {
     const downKeyword =
-      /(?:ยอดดาวน์เริ่มต้น|ดาวน์เริ่มต้น|วางดาวน์รับเครื่อง|ดาวน์รับเครื่อง|วางดาวน์|เงินดาวน์|ดาวน์เพียง|ดาวน์แค่|ดาวน์|จ่ายรับเครื่อง|จ่ายวันรับเครื่อง|รับเครื่องเพียง|รับเครื่องแค่|ออกเครื่อง|down(?:\s*payment)?)/i;
+      /(?:ยอดดาวน์เริ่มต้น|ดาวน์เริ่มต้น|วางดาวน์รับเครื่อง|ดาวน์รับเครื่อง|วางดาวน์|เงินดาวน์|ดาวน์เพียง|ดาวน์แค่|ดาวน์|จ่ายรับเครื่อง|จ่ายวันรับเครื่อง|รับเครื่องเพียง|รับเครื่องแค่|รับเครื่อง|ออกเครื่อง|down(?:\s*payment)?)/i;
     for (let i = 0; i < lines.length; i += 1) {
       const line = lines[i];
       if (!downKeyword.test(line)) continue;
@@ -321,12 +321,25 @@ export function parseFacebookPhonePost(rawText: string): ParsedFacebookPhonePost
       // Try extracting amount after the keyword on the SAME line (avoiding installment lines)
       const kwMatch = line.match(downKeyword);
       const afterKw = kwMatch && kwMatch.index !== undefined ? line.slice(kwMatch.index + kwMatch[0].length) : line;
+      const beforeKw = kwMatch && kwMatch.index !== undefined ? line.slice(0, kwMatch.index) : '';
       const sameLineNum = !isInstallmentLine(afterKw)
         ? afterKw.match(/(?:฿)?\s*(\d{1,3}(?:,\d{3})+|\d{3,6})\s*(?:บาท|บ\.|฿|\.-)?/)
         : null;
       if (sameLineNum && sameLineNum[1]) {
         const val = parseNumericAmount(sameLineNum[1]);
         if (val !== null) {
+          startingDownPayment = val;
+          break;
+        }
+      }
+
+      // Also handle amount written BEFORE the keyword on the SAME line (e.g. "⭐ 1,400 ⭐ รับเครื่อง")
+      const beforeLineNum = !isInstallmentLine(beforeKw)
+        ? beforeKw.match(/(?:฿)?\s*(\d{1,3}(?:,\d{3})+|\d{3,6})\s*(?:บาท|บ\.|฿|\.-)?\s*[⭐🌟✨🔥💥\s]*$/)
+        : null;
+      if (beforeLineNum && beforeLineNum[1]) {
+        const val = parseNumericAmount(beforeLineNum[1]);
+        if (val !== null && !installmentPlans.some((p) => p.monthlyPayment === val)) {
           startingDownPayment = val;
           break;
         }
@@ -580,11 +593,34 @@ export function formatThb(amount: number): string {
   }).format(Math.round(Number(amount) || 0));
 }
 
+export function getPhoneGallery(phone: { imageUrl?: string; imageUrls?: string[] }): string[] {
+  const seen = new Set<string>();
+  const list: string[] = [];
+  if (Array.isArray(phone.imageUrls)) {
+    for (const u of phone.imageUrls) {
+      const clean = (u || '').trim();
+      if (clean && !seen.has(clean)) {
+        seen.add(clean);
+        list.push(clean);
+      }
+    }
+  }
+  const cover = (phone.imageUrl || '').trim();
+  if (cover && !seen.has(cover)) {
+    list.unshift(cover);
+  }
+  return list.slice(0, 6);
+}
+
 /**
  * Compresses an uploaded or clipboard-pasted image File/Blob into a clean Base64 JPEG data URL
- * safely under 260KB so it persists reliably in Firestore without external Storage setup.
+ * safely under 115KB so up to 6 gallery images persist comfortably within Firestore's 1MB document limit.
  */
-export async function compressImageToBase64(fileOrBlob: Blob, maxDimension = 760): Promise<string> {
+export async function compressImageToBase64(
+  fileOrBlob: Blob,
+  maxDimension = 680,
+  maxChars = 115_000
+): Promise<string> {
   const dataUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result || ''));
@@ -613,10 +649,10 @@ export async function compressImageToBase64(fileOrBlob: Blob, maxDimension = 760
   ctx.fillRect(0, 0, width, height);
   ctx.drawImage(img, 0, 0, width, height);
 
-  let quality = 0.8;
+  let quality = 0.78;
   let output = canvas.toDataURL('image/jpeg', quality);
-  while (output.length > 260_000 && quality > 0.35) {
-    quality -= 0.12;
+  while (output.length > maxChars && quality > 0.3) {
+    quality -= 0.1;
     output = canvas.toDataURL('image/jpeg', quality);
   }
 

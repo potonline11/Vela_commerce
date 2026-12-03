@@ -265,6 +265,7 @@ export interface PhoneInventoryItem {
   defaultInterestRate: number;
   installmentPlans: string[];
   imageUrl: string;
+  imageUrls?: string[];
   description: string;
   stock: number;
   active: boolean;

@@ -42,6 +42,7 @@ import {
   encodeInstallmentPlans,
   formatThaiDate,
   formatThb,
+  getPhoneGallery,
   getTodayDateString,
   parseFacebookPhonePost,
 } from '../utils/phoneInstallmentUtils';
@@ -155,7 +156,7 @@ export function PhoneInstallmentAdminView({
   const [invInterestRate, setInvInterestRate] = useState<number>(1.25);
   const [invStock, setInvStock] = useState<number>(3);
   const [invActive, setInvActive] = useState<boolean>(true);
-  const [invImageUrl, setInvImageUrl] = useState('');
+  const [invImageUrls, setInvImageUrls] = useState<string[]>([]);
   const [invDescription, setInvDescription] = useState('');
   const [invPlans, setInvPlans] = useState<InstallmentPlanOption[]>([]);
   const [newPlanMonths, setNewPlanMonths] = useState<number>(12);
@@ -456,7 +457,7 @@ export function PhoneInstallmentAdminView({
     setInvInterestRate(1.25);
     setInvStock(3);
     setInvActive(true);
-    setInvImageUrl('');
+    setInvImageUrls([]);
     setInvDescription('');
     setInvPlans([]);
     setParseSummary('');
@@ -475,7 +476,7 @@ export function PhoneInstallmentAdminView({
     setInvInterestRate(phone.defaultInterestRate);
     setInvStock(phone.stock);
     setInvActive(phone.active);
-    setInvImageUrl(phone.imageUrl);
+    setInvImageUrls(getPhoneGallery(phone));
     setInvDescription(phone.description);
     setInvPlans(decodeInstallmentPlans(phone.installmentPlans));
     setParseSummary(`กำลังแก้ไขสินค้า: ${phone.model} (${phone.storage})`);
@@ -513,7 +514,8 @@ export function PhoneInstallmentAdminView({
         startingDownPayment: invDownPayment,
         defaultInterestRate: invInterestRate,
         installmentPlans: encodeInstallmentPlans(invPlans),
-        imageUrl: invImageUrl,
+        imageUrl: invImageUrls[0] || '',
+        imageUrls: invImageUrls,
         description: invDescription,
         stock: invStock,
         active: invActive,
@@ -1322,8 +1324,8 @@ export function PhoneInstallmentAdminView({
               )}
             </div>
 
-            {/* 3-Method Image Uploader */}
-            <PhoneImageUploader value={invImageUrl} onChange={setInvImageUrl} />
+            {/* 3-Method Multi-Image Uploader */}
+            <PhoneImageUploader values={invImageUrls} onChange={setInvImageUrls} />
 
             {/* Core Phone Fields */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1554,22 +1556,28 @@ export function PhoneInstallmentAdminView({
               <div className="divide-y divide-slate-100">
                 {phones.map((p) => {
                   const plans = decodeInstallmentPlans(p.installmentPlans);
+                  const gallery = getPhoneGallery(p);
                   return (
                     <div
                       key={p.id}
                       className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70"
                     >
                       <div className="flex items-center gap-4 min-w-0">
-                        <div className="w-16 h-16 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden shrink-0">
-                          {p.imageUrl ? (
+                        <div className="relative w-16 h-16 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden shrink-0">
+                          {gallery[0] ? (
                             <img
-                              src={p.imageUrl}
+                              src={gallery[0]}
                               alt={p.model}
                               referrerPolicy="no-referrer"
                               className="w-full h-full object-contain p-1"
                             />
                           ) : (
                             <Smartphone className="w-6 h-6 text-blue-300" />
+                          )}
+                          {gallery.length > 1 && (
+                            <span className="absolute bottom-0.5 right-0.5 px-1.5 py-0.5 rounded bg-blue-600/90 text-white text-[10px] font-bold tabular-nums">
+                              {gallery.length} รูป
+                            </span>
                           )}
                         </div>
                         <div className="min-w-0 space-y-0.5">
