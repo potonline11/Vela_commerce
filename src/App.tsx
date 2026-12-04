@@ -804,7 +804,7 @@ function AppShell() {
               referrerPolicy="no-referrer"
               className="w-9 h-9 rounded-full object-contain bg-white border border-slate-200 shrink-0"
             />
-            <span>noinashop · หน้าร้านออนไลน์ ผ่อนมือถือ ตลาดสมาชิก และจัดส่งครบวงจร</span>
+            <span>noinashop · หน้าร้านออนไลน์ ผ่อนมือถือ ตลาดสมาชิก และจัดส่งครบวงจร · ติดต่อ: admin@noinashop.business</span>
           </div>
           <div className="flex items-center gap-4">
             <button

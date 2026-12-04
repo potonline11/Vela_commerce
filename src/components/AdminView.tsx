@@ -1066,11 +1066,11 @@ export function AdminView({
                     <p className="text-xs text-slate-600">
                       {emailStatus?.configured
                         ? lang === 'th'
-                          ? `เชื่อมต่อผ่าน ${emailStatus.provider.toUpperCase()} (${emailStatus.senderMasked}) พร้อมส่งอีเมลอัตโนมัติหลังชำระเงิน`
-                          : `Active via ${emailStatus.provider.toUpperCase()} (${emailStatus.senderMasked}).`
+                          ? `เชื่อมต่อผ่าน ${emailStatus.provider.toUpperCase()} (${emailStatus.senderMasked}) · อีเมลตอบกลับสมาชิก (Reply-To): ${emailStatus.replyTo || 'admin@noinashop.business'}`
+                          : `Active via ${emailStatus.provider.toUpperCase()} (${emailStatus.senderMasked}) · Reply-To: ${emailStatus.replyTo || 'admin@noinashop.business'}.`
                         : lang === 'th'
-                        ? 'ตั้งค่า RESEND_API_KEY หรือ SMTP_USER + SMTP_PASS (เช่น Gmail App Password) ใน Environment Variables เพื่อส่งอีเมลเข้า Inbox ลูกค้าอัตโนมัติ'
-                        : 'Set RESEND_API_KEY or SMTP_USER + SMTP_PASS in server Environment Variables to send automatic emails.'}
+                        ? `อีเมลตอบกลับสมาชิกเริ่มต้น: ${emailStatus?.replyTo || 'admin@noinashop.business'} · ตั้งค่า RESEND_API_KEY หรือ SMTP_USER + SMTP_PASS ใน Environment Variables เพื่อส่งอีเมลอัตโนมัติ`
+                        : `Default Reply-To: ${emailStatus?.replyTo || 'admin@noinashop.business'} · Set RESEND_API_KEY or SMTP_USER + SMTP_PASS in Environment Variables for automated delivery.`}
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">

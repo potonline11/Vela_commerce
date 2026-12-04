@@ -1087,10 +1087,12 @@ export function createApiApp() {
     const smtpPort = Number(process.env.SMTP_PORT || 465);
     const fromEmail =
       (process.env.EMAIL_FROM || '').trim() ||
-      (smtpUser ? `noinashop <${smtpUser}>` : 'noinashop <onboarding@resend.dev>');
+      (smtpUser ? `noinashop <${smtpUser}>` : 'noinashop <admin@noinashop.business>');
+    const replyToEmail =
+      (process.env.EMAIL_REPLY_TO || '').trim() || 'admin@noinashop.business';
 
     if (resendKey) {
-      return { configured: true, provider: 'resend' as const, resendKey, fromEmail };
+      return { configured: true, provider: 'resend' as const, resendKey, fromEmail, replyToEmail };
     }
     if (smtpUser && smtpPass) {
       return {
@@ -1101,9 +1103,10 @@ export function createApiApp() {
         smtpUser,
         smtpPass,
         fromEmail,
+        replyToEmail,
       };
     }
-    return { configured: false, provider: 'none' as const, fromEmail };
+    return { configured: false, provider: 'none' as const, fromEmail, replyToEmail };
   }
 
   function escapeHtmlText(value: string): string {
@@ -1139,6 +1142,7 @@ export function createApiApp() {
         },
         body: JSON.stringify({
           from: cfg.fromEmail,
+          reply_to: cfg.replyToEmail,
           to: [params.toEmail],
           subject: params.subject,
           html: params.html,
@@ -1168,6 +1172,7 @@ export function createApiApp() {
       });
       await transporter.sendMail({
         from: cfg.fromEmail,
+        replyTo: cfg.replyToEmail,
         to: params.toEmail,
         subject: params.subject,
         html: params.html,
@@ -1195,6 +1200,7 @@ export function createApiApp() {
       configured: cfg.configured,
       provider: cfg.provider,
       senderMasked,
+      replyTo: cfg.replyToEmail,
     });
   });
 
@@ -1267,7 +1273,8 @@ export function createApiApp() {
             </div>
           </div>
 
-          <p style="margin:0;font-size:12px;color:#64748b;">แนะนำให้เปลี่ยนรหัสผ่านหลังจากเข้าสู่ระบบครั้งแรกเพื่อความปลอดภัยสูงสุด</p>
+          <p style="margin:0 0 6px 0;font-size:12px;color:#64748b;">แนะนำให้เปลี่ยนรหัสผ่านหลังจากเข้าสู่ระบบครั้งแรกเพื่อความปลอดภัยสูงสุด</p>
+          <p style="margin:0;font-size:12px;color:#64748b;">หากต้องการสอบถามหรือแจ้งปัญหา สามารถตอบกลับอีเมลนี้หรือติดต่อได้ที่ <a href="mailto:admin@noinashop.business" style="color:#0f172a;font-weight:600;">admin@noinashop.business</a></p>
         </div>
       </div>
     `;
@@ -1284,6 +1291,7 @@ export function createApiApp() {
       `ลิงก์แนะนำสมาชิก: ${referralLink}`,
       `เข้าสู่ระบบดูค่าคอมมิชชั่น: ${loginUrl}`,
       `รีเซ็ตรหัสผ่าน: ${resetPasswordUrl}`,
+      `ติดต่อฝ่ายดูแลสมาชิก / ตอบกลับอีเมล: admin@noinashop.business`,
     ].join('\n');
 
     const delivery = await dispatchTransactionalEmail({
@@ -1425,7 +1433,7 @@ export function createApiApp() {
       '',
       'กฎเหล็กด้านความปลอดภัยและความลับทางธุรกิจ:',
       '- ห้ามเปิดเผยชื่อซัพพลายเออร์ต้นทาง (ห้ามพูดถึง CJ Dropshipping), ห้ามบอกราคาทุน (wholesale cost), ราคา USD, อัตราแลกเปลี่ยน หรือ % การบวกกำไร ให้ลูกค้าทราบโดยเด็ดขาด ให้แจ้งเฉพาะราคาขายหน้าร้านเป็นเงินบาท (฿) เท่านั้น',
-      '- หากไม่พบข้อมูลคำสั่งซื้อเฉพาะราย ให้แนะนำลูกค้าตรวจสอบในเมนู "คำสั่งซื้อ & จัดส่ง" หรือแจ้งเลขออเดอร์พร้อมอีเมลเพื่อติดต่อแอดมินร้าน',
+      '- หากไม่พบข้อมูลคำสั่งซื้อเฉพาะราย หรือลูกค้าต้องการติดต่อแอดมินร้าน ให้แนะนำลูกค้าตรวจสอบในเมนู "คำสั่งซื้อ & จัดส่ง" หรือแจ้งเลขออเดอร์พร้อมอีเมลมาที่ admin@noinashop.business',
       safeCatalogLines.length > 0
         ? `\nตัวอย่างสินค้าที่วางขายอยู่ในหน้าร้านตอนนี้:\n${safeCatalogLines.join('\n')}`
         : '',

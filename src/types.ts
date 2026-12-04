@@ -226,6 +226,7 @@ export interface EmailStatusResponse {
   configured: boolean;
   provider: 'resend' | 'smtp' | 'none';
   senderMasked: string;
+  replyTo?: string;
 }
 
 export interface EmailConfirmationResult {
